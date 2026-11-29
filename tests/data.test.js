@@ -45,7 +45,7 @@ test('ids are unique non-empty strings', () => {
 
 test('every person has the required fields with the right types', () => {
   for (const p of people) {
-    assert(typeof p.name === 'string' && p.name.trim(), `${p.id}: name required`);
+    assert(typeof p.name === 'string', `${p.id}: name must be a string (empty shows as "Nameless")`);
     assert(['male', 'female', 'unknown'].includes(p.gender), `${p.id}: gender must be male|female|unknown, got ${JSON.stringify(p.gender)}`);
     assert((Number.isInteger(p.generation) && p.generation > 0) || p.generation === 'unknown', `${p.id}: generation must be a positive int or "unknown", got ${JSON.stringify(p.generation)}`);
     assert(p.age === null || p.age === "unknown" || (typeof p.age === 'number' && p.age >= 0), `${p.id}: age must be null, "unknown", or a non-negative number`);
@@ -195,13 +195,46 @@ test('validate catches the mistakes a hand editor is likely to make', () => {
     { id: 'p', name: 'P', gender: 'male', generation: 2, age: null, mom: null, dad: null, notes: [] },
     { id: 'k', name: 'K', gender: 'female', generation: 1, age: -3, mom: 'p', dad: null,
       notes: [{ text: 'x', refs: [] }, { text: 'y', refs: ['Hezekiah 1:1'], quotes: [{ ref: 'Genesis 1:1', text: 'z' }] }] },
-    { id: 'g', name: '', gender: 'other', generation: 0, age: 1, mom: null, dad: null, notes: [] }
+    { id: 'g', name: 5, gender: 'other', generation: 0, age: 1, mom: null, dad: null, notes: [] },
+    { id: 'e', name: '', gender: 'male', generation: 1, age: null, mom: null, dad: null, notes: [] }
   ];
   const problems = Family.validate(bad).join('\n');
   for (const needle of ['is not female', 'earlier generation', 'age must be', 'at least one ref',
-    'unrecognised ref "Hezekiah 1:1"', 'not in its refs', '"g" has no name', 'gender must be', 'positive integer or "unknown"']) {
+    'unrecognised ref "Hezekiah 1:1"', 'not in its refs', '"g" name must be a string (empty is allowed)', 'gender must be', 'positive integer or "unknown"']) {
     assert(problems.includes(needle), `expected a problem mentioning "${needle}" in:\n${problems}`);
   }
+  assert(!/"e"[^\n]*name/.test(problems), `an empty name is allowed, got:\n${problems}`);
+});
+
+test('nameless: empty/whitespace names validate, display as "Nameless", stay out of byName', () => {
+  const nameless = { id: 'x', name: '', gender: 'male', generation: 1, age: 'unknown', mom: 'none', dad: 'none', spouses: [], firstMention: 'Genesis 2:19', notes: [] };
+  assert.deepStrictEqual(Family.validate([nameless]), []);
+  assert.deepStrictEqual(Family.validate([{ ...nameless, name: '   ' }]), []);
+
+  // displayName lives inside app.js's browser IIFE; pull the one-liner out and run it.
+  const appSrc = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const m = appSrc.match(/function displayName\(p\) \{[^\n]*\}/);
+  assert(m, 'displayName found in app.js');
+  const displayName = new Function(m[0] + '\nreturn displayName;')();
+  assert.strictEqual(displayName({ id: 'x', name: '' }), 'Nameless');
+  assert.strictEqual(displayName({ id: 'x', name: '  ' }), 'Nameless');
+  assert.strictEqual(displayName({ id: 'y', name: 'Adam' }), 'Adam');
+
+  const idx = Family.buildIndex([{ id: 'x', name: '' }, { id: 'w', name: '  ' }, { id: 'y', name: 'Adam' }]);
+  assert.deepStrictEqual(Array.from(idx.byName.keys()), ['adam']);
+  assert(idx.byId.has('x') && idx.byId.has('w'), 'nameless people stay in byId');
+  assert.strictEqual(Family.resolveName('', idx, 'Genesis 2:19', {}), null, 'empty name resolves to nobody');
+  assert.strictEqual(Family.resolveName('  ', idx, 'Genesis 2:19', {}), null);
+  assert.deepStrictEqual(Family.findNameOccurrences('And Adam gave names to all cattle', idx, 'Genesis 2:20', {}).map((o) => o.person.id), ['y']);
+});
+
+test('nameless: the Name "contains" filter finds unnamed people by "nameless"', () => {
+  const list = [{ id: 'x', name: '' }, { id: 'y', name: 'Adam' }];
+  const idx = Family.buildIndex(list);
+  const ids = (value) => Family.filterByRows(list, idx, [{ field: 'name', value }]).map((p) => p.id);
+  assert.deepStrictEqual(ids('nameless'), ['x']);
+  assert.deepStrictEqual(ids('NAME'), ['x']);
+  assert.deepStrictEqual(ids('adam'), ['y']);
 });
 
 test('validate enforces spouse symmetry, existence, and gender pairing', () => {
@@ -1106,7 +1139,7 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=12') && page.body.includes('app.js?v=12'), 'both scripts cache-busted at v=12');
+  assert(page.body.includes('family.js?v=13') && page.body.includes('app.js?v=13'), 'both scripts cache-busted at v=13');
   assert(page.body.includes('styles.css?v=11'), 'stylesheet cache-busted at v=11');
   const kjvIndex = await get(port, '/kjv/index.json');
   assert.strictEqual(kjvIndex.status, 200, 'KJV files are served statically');
@@ -1260,6 +1293,19 @@ test('POST /api/people: non-arrays, bad JSON and invalid data are rejected with 
 
     assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'rejected posts must not change the file');
     assert.strictEqual(child.exitCode, null, 'server must still be running');
+  });
+});
+
+test('POST /api/people: a person whose name is "" is accepted and saved', async () => {
+  await withTempDataServer(async (port, child, file) => {
+    const people = JSON.parse(fs.readFileSync(file, 'utf8'));
+    people.push({ id: 'nameless-test', name: '', gender: 'male', generation: 1, age: 'unknown', mom: 'none', dad: 'none',
+      spouses: [], children: [], siblings: [], firstMention: 'Genesis 2:19', notes: [] });
+    const res = await post(port, '/api/people', JSON.stringify(people));
+    assert.strictEqual(res.status, 200, res.body);
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')).find((p) => p.id === 'nameless-test');
+    assert.ok(saved, 'nameless person written to the temp file');
+    assert.strictEqual(saved.name, '');
   });
 });
 

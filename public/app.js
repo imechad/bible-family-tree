@@ -99,7 +99,7 @@
 
   var fold = F.fold;
 
-  function displayName(p) { return p.name && String(p.name).trim() ? p.name : p.id; }
+  function displayName(p) { return p.name && String(p.name).trim() ? p.name : 'Nameless'; }
   function notesOf(p) { return Array.isArray(p.notes) ? p.notes.filter(function (n) { return n && typeof n.text === 'string'; }) : []; }
   function ageText(p) { return typeof p.age === 'number' && isFinite(p.age) ? String(p.age) : null; }
   function genderLabel(g) { return g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'Unknown'; }
@@ -997,7 +997,7 @@
     f.errorBox = el('div', { class: 'ef-errors', role: 'alert', hidden: true });
 
     var nameId = editId('name');
-    f.name = el('input', { id: nameId, class: 'ef-input', type: 'text', autocomplete: 'off', value: p.name || '' });
+    f.name = el('input', { id: nameId, class: 'ef-input', type: 'text', autocomplete: 'off', placeholder: 'Nameless', value: typeof p.name === 'string' ? p.name : '' });
 
     var genderId = editId('gender');
     f.gender = editSelect(genderId, [['male', 'Male'], ['female', 'Female'], ['unknown', 'Unknown']],
@@ -1226,7 +1226,7 @@
         try { json = JSON.parse(body); } catch (e) { json = null; }
         if (res.ok && json && json.ok) {
           clearEditErrors(f);
-          f.title.textContent = v.name || f.id;
+          f.title.textContent = displayName(v);
           flashSaved(f);
           return reloadAfterSave();
         }

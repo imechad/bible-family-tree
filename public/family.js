@@ -376,7 +376,8 @@
     var byName = new Map();
     byId.forEach(function (p) {
       // Synthetic test fixtures may lack a name — skip them.
-      if (typeof p.name !== 'string' || !p.name) return;
+      // Empty/whitespace names ("Nameless") must never be matchable either.
+      if (typeof p.name !== 'string' || !p.name.trim()) return;
       var key = p.name.toLowerCase();
       var list = byName.get(key);
       if (list) list.push(p);
@@ -410,7 +411,7 @@
     var problems = index.problems.slice();
     index.byId.forEach(function (p) {
       var who = '"' + p.id + '"';
-      if (typeof p.name !== 'string' || !p.name.trim()) problems.push(who + ' has no name');
+      if (typeof p.name !== 'string') problems.push(who + ' name must be a string (empty is allowed)');
       if (p.gender !== 'male' && p.gender !== 'female' && p.gender !== 'unknown') problems.push(who + ' gender must be "male", "female", or "unknown"');
       if (!isValidGeneration(p.generation)) problems.push(who + ' generation must be a positive integer or "unknown"');
       if (p.age !== null && p.age !== undefined && p.age !== "unknown" && !(typeof p.age === 'number' && isFinite(p.age) && p.age >= 0)) {
@@ -856,7 +857,11 @@
 
   function matchName(person, value) {
     var q = queryOf(value);
-    return !q || containsQuery(personName(person), q);
+    if (!q) return true;
+    var raw = person && typeof person.name === 'string' ? person.name : '';
+    // Display name: an empty/whitespace name shows as "Nameless".
+    var shown = raw.trim() ? raw : 'Nameless';
+    return containsQuery(raw, q) || containsQuery(shown, q) || containsQuery(personName(person), q);
   }
 
   function matchGeneration(person, operator, value, value2) {
