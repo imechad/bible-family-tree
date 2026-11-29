@@ -105,14 +105,20 @@
   function genderLabel(g) { return g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'Unknown'; }
   function genderMark(g) { return g === 'male' ? '♂ ' : g === 'female' ? '♀ ' : '? '; }
 
+  /** Opens the built-in reader. A range or list ("Genesis 2:16-17")
+   *  opens at its first verse; a chapter ref ("Psalm 23") opens the chapter. */
   function refLink(ref, label) {
+    var parsed = F.parseRef(ref) || F.parseRef(String(ref).replace(/\s*[-,;–].*$/, ''));
     return el('a', {
       class: 'ref-link',
-      href: F.bibleUrl(ref),
-      target: '_blank',
-      rel: 'noopener noreferrer',
-      title: 'Open ' + ref + ' (KJV) on BibleGateway',
-      text: (label || ref) + ' ↗'
+      href: parsed ? readHash(F.formatRef(parsed)) : F.bibleUrl(ref),
+      title: 'Read ' + ref + ' (KJV) here',
+      onclick: function (e) {
+        // Handled directly: if the hash already matched, no hashchange would fire.
+        e.preventDefault();
+        openReader(parsed);
+      },
+      text: (label || ref)
     });
   }
 
@@ -1871,24 +1877,11 @@
     if (narrowMQ.matches) setResultsCollapsed(true);
   }
 
-  /** Detail-panel row: the BibleGateway link plus an in-app "read" link. */
+  /** Detail-panel row: one link that opens the built-in reader. */
   function firstMentionLinks(p) {
     var key = F.verseKey(p.firstMention);
     if (!key) return el('span', { class: 'none', text: 'Not recorded' });
-    return el('span', { class: 'fm-links' }, [
-      refLink(p.firstMention),
-      el('a', {
-        class: 'read-link',
-        href: readHash(key),
-        title: 'Read ' + key + ' (KJV) here',
-        onclick: function (e) {
-          // Handled directly: if the hash already matched, no hashchange would fire.
-          e.preventDefault();
-          openReader(F.parseRef(key));
-        },
-        text: 'Read here'
-      })
-    ]);
+    return el('span', { class: 'fm-links' }, [refLink(p.firstMention)]);
   }
 
   els.bibleBtn.addEventListener('click', function () {

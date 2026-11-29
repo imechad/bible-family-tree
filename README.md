@@ -128,9 +128,10 @@ array and that a malformed file produces an error instead of a crash.
   several notes. Each one renders as its own numbered entry ("Note 2 of 3") with its own
   commentary, its own quoted verses and its own source links. Quoted scripture is shown as
   a separate blockquote, apart from the AI's commentary.
-  Every reference links to that exact passage on BibleGateway (KJV), for example
-  `Genesis 4:25` →
-  `https://www.biblegateway.com/passage/?search=Genesis%204%3A25&version=KJV`.
+  Every reference — in the commentary, in the quote citations and in the sources
+  list — opens that exact passage in the app's built-in Bible reader, at that verse
+  (a range opens at its first verse). No external sites: the same in-app reader
+  deep links (`#read=Genesis+4:25`) that the address bar uses.
 - **Edit mode:** the **Edit** button in the detail panel turns that person's fields
   into a form — name, gender, generation, age, mom, dad, spouses (by name), the
   spouse/children/siblings list states, and every note (its text and its sources, with
@@ -144,8 +145,7 @@ array and that a malformed file produces an error instead of a crash.
   quotes whose source reference you remove are dropped with it. First mention is
   read-only — it belongs to the verse walk, not hand editing.
 - **First mention:** the detail panel's **First mention** row shows the verse where the
-  person is first named, linked twice: `Genesis 2:19 ↗` opens it on BibleGateway, and
-  **Read here** opens the built-in reader at that verse.
+  person is first named; tapping it opens the built-in reader at that verse.
 - **Deep links:** `http://localhost:8095/#person=<id>` opens with that person selected;
   `#read=Genesis+2:19` opens the Bible reader (see below).
 

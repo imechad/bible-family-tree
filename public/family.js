@@ -41,9 +41,9 @@
     return typeof ref === 'string' && REF_EXACT.test(ref.trim());
   }
 
+  /** In-app reader hash, same encoding as app.js readHash: "#read=Genesis+2:19". */
   function bibleUrl(ref) {
-    return 'https://www.biblegateway.com/passage/?search=' +
-      encodeURIComponent(ref.trim()) + '&version=KJV';
+    return '#read=' + encodeURIComponent(ref.trim()).replace(/%20/g, '+').replace(/%3A/gi, ':');
   }
 
   /**

@@ -489,7 +489,7 @@ test('multi-note people: each note keeps its own text, quotes, and linked refs',
   assert.deepStrictEqual(views.map((v) => v.refs.map((r) => r.ref)), [['Genesis 1:1'], ['Genesis 2:15', 'Genesis 8:22'], ['Genesis 9:13']]);
   assert.deepStrictEqual(views.map((v) => v.quotes.map((q) => q.ref)), [['Genesis 1:1'], [], ['Genesis 9:13']]);
   assert.strictEqual(views[2].quotes[0].url, Family.bibleUrl('Genesis 9:13'));
-  assert.strictEqual(views[1].refs[1].url, 'https://www.biblegateway.com/passage/?search=Genesis%208%3A22&version=KJV');
+  assert.strictEqual(views[1].refs[1].url, '#read=Genesis+8:22');
   // Inline refs in the commentary are linked per note.
   assert.deepStrictEqual(views[0].segments.filter((s) => s.type === 'ref').map((s) => s.url), [Family.bibleUrl('Genesis 1:1')]);
   assert.deepStrictEqual(Family.noteViews({ notes: [] }), []);
@@ -501,7 +501,7 @@ test('multi-note people: each note keeps its own text, quotes, and linked refs',
   assert(taddeo.notes.length >= 2);
 });
 
-test('scripture refs validate and build BibleGateway KJV URLs', () => {
+test('scripture refs validate and build in-app reader hashes', () => {
   for (const ok of ['Genesis 4:25', 'Genesis 2:18-25', '1 Samuel 3:4', 'Song of Solomon 2:1', 'Psalm 23', 'Genesis 1:1-2:3']) {
     assert(Family.isValidRef(ok), `${ok} should be valid`);
   }
@@ -509,7 +509,7 @@ test('scripture refs validate and build BibleGateway KJV URLs', () => {
     assert(!Family.isValidRef(bad), `${bad} should be invalid`);
   }
   assert.strictEqual(Family.bibleUrl('Genesis 4:25'),
-    'https://www.biblegateway.com/passage/?search=Genesis%204%3A25&version=KJV');
+    '#read=Genesis+4:25');
   assert.deepStrictEqual(Family.splitRefs('see Genesis 1:3 and 1 John 2:1.'), [
     { type: 'text', value: 'see ' }, { type: 'ref', value: 'Genesis 1:3' },
     { type: 'text', value: ' and ' }, { type: 'ref', value: '1 John 2:1' }, { type: 'text', value: '.' }
@@ -1106,7 +1106,7 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=11') && page.body.includes('app.js?v=11'), 'both scripts cache-busted at v=11');
+  assert(page.body.includes('family.js?v=12') && page.body.includes('app.js?v=12'), 'both scripts cache-busted at v=12');
   assert(page.body.includes('styles.css?v=11'), 'stylesheet cache-busted at v=11');
   const kjvIndex = await get(port, '/kjv/index.json');
   assert.strictEqual(kjvIndex.status, 200, 'KJV files are served statically');
