@@ -77,7 +77,7 @@
   // ---------------------------------------------------------------- helpers
 
   /** Tiny DOM builder. Text always goes through textContent, never innerHTML,
-   *  because people.json will be hand-edited and must not be able to inject markup. */
+   *  because nouns.json will be hand-edited and must not be able to inject markup. */
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -192,13 +192,13 @@
   function load() {
     showStatus('loading', 'Loading family…');
     loadMentions();
-    fetch('/api/people', { cache: 'no-store' })
+    fetch('/api/nouns', { cache: 'no-store' })
       .then(function (res) {
         return res.text().then(function (body) {
           var json;
           try { json = JSON.parse(body); } catch (e) { json = null; }
           if (!res.ok) throw new Error((json && json.error) || ('Server responded ' + res.status));
-          if (!Array.isArray(json)) throw new Error('Server did not return a list of people.');
+          if (!isNounsObject(json)) throw new Error('Server did not return the nouns object ({ people, places, things }).');
           return json;
         });
       })
@@ -206,9 +206,15 @@
       .catch(function (err) {
         showStatus('error', 'Couldn’t load the family data',
           (err && err.message ? err.message : String(err)) +
-          '\n\nFix data/people.json and press Retry — no server restart needed.', true);
+          '\n\nFix data/nouns.json and press Retry — no server restart needed.', true);
       });
   }
+
+  function isNounsObject(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+
+  /** True for any loaded noun id: a person, place or thing. */
+  function isNoun(id) { return !!state.index && state.index.nouns.has(id); }
+  function categoryOf(id) { return (state.index && state.index.categoryOf.get(id)) || 'people'; }
 
   function init(raw) {
     var index = F.buildIndex(raw);
@@ -226,8 +232,13 @@
       if (extra.length) renderWarning(problems.concat(extra));
     });
 
+    var readRef = refFromHash();
+    var fromHash = idFromHash();
     if (state.people.length === 0) {
-      showStatus('empty', 'No people yet', 'data/people.json is an empty list. Add a person to get started.');
+      showStatus('empty', 'No people yet', 'data/nouns.json has no people yet. Add a person to get started.');
+      // Places and things still open from a deep link / the reader.
+      if (readRef) openReader(readRef);
+      else if (fromHash && isNoun(fromHash)) select(fromHash, { scroll: false });
       return;
     }
     els.status.hidden = true;
@@ -236,10 +247,8 @@
     renderTree();
     applyFilters();
 
-    var readRef = refFromHash();
-    var fromHash = idFromHash();
     if (readRef) { scrollToTop(); openReader(readRef); }
-    else if (fromHash && state.index.byId.has(fromHash)) select(fromHash, { scroll: true });
+    else if (fromHash && isNoun(fromHash)) select(fromHash, { scroll: true });
     else scrollToTop();
   }
 
@@ -248,7 +257,7 @@
     var shown = problems.slice(0, 12);
     els.warning.hidden = false;
     els.warning.replaceChildren(
-      el('strong', { text: '⚠ ' + problems.length + ' data problem' + (problems.length === 1 ? '' : 's') + ' in data/people.json' }),
+      el('strong', { text: '⚠ ' + problems.length + ' data problem' + (problems.length === 1 ? '' : 's') + ' in data/nouns.json' }),
       document.createTextNode(' — the tree shows what it can. Run "node tests/data.test.js" for the full list.'),
       el('ul', null, shown.map(function (p) { return el('li', { text: p }); })
         .concat(problems.length > shown.length ? [el('li', { text: '…and ' + (problems.length - shown.length) + ' more' })] : []))
@@ -651,12 +660,12 @@
   }
 
   function select(id, opts) {
-    if (!state.index || !state.index.byId.has(id)) return;
+    if (!isNoun(id)) return;
     opts = opts || {};
     // The person hash replaces a reader hash: never both at once.
     if (!els.readerPanel.hidden) closeReader({ keepHash: true });
     state.selectedId = id;
-    var related = relatedIds(id);
+    var related = state.index.byId.has(id) ? relatedIds(id) : new Set();
     // Every copy of a remarried person lights up, so it's obvious the two
     // cards are one person.
     state.nodeEls.forEach(function (nodes, nid) {
@@ -679,7 +688,7 @@
     if (edit.on && edit.id === id) syncEdit(id);
     else { leaveEdit(); renderDetail(id); }
     markCurrentResult();
-    if (history.replaceState) history.replaceState(null, '', '#person=' + encodeURIComponent(id));
+    if (history.replaceState) history.replaceState(null, '', nounHash(id));
 
     var nodes = state.nodeEls.get(id) || [];
     if (opts.scroll && nodes.length) {
@@ -701,11 +710,16 @@
     state.unionEls.forEach(function (u) { u.els.forEach(function (n) { n.classList.remove('active'); }); });
     markCurrentResult();
     // Only clear a person hash; an open reader owns the hash while it's up.
-    if (history.replaceState && /^#person=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+    if (history.replaceState && /^#(person|noun)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  /** People keep #person=<id>; places and things use #noun=<id>. */
+  function nounHash(id) {
+    return (categoryOf(id) === 'people' ? '#person=' : '#noun=') + encodeURIComponent(id);
   }
 
   function idFromHash() {
-    var m = /^#person=(.+)$/.exec(location.hash);
+    var m = /^#(?:person|noun)=(.+)$/.exec(location.hash);
     if (!m) return null;
     try { return decodeURIComponent(m[1]); } catch (e) { return null; }
   }
@@ -753,9 +767,44 @@
     });
   }
 
+  /** Notes block shared by every category; `what` is "person" / "place" / "thing". */
+  function notesSection(notes, what) {
+    if (notes.length) {
+      return el('section', { class: 'notes-section' }, [
+        el('h3', null, [notes.length > 1 ? 'Notes (' + notes.length + ')' : 'Notes', aiBadge()]),
+        el('div', { class: 'ai-disclaimer', role: 'note' }, [
+          'Notes compiled by an AI from scripture references — verify against the verses linked below.'
+        ])
+      ].concat(notes.map(renderNote)));
+    }
+    return el('section', { class: 'notes-section' }, [
+      el('h3', { text: 'Notes' }),
+      el('p', { class: 'no-notes', text: 'No notes gathered for this ' + what + ' yet.' })
+    ]);
+  }
+
+  /** A place or thing: category, first mention (when recorded) and notes. */
+  function renderNounDetail(id) {
+    var p = state.index.nouns.get(id);
+    var label = F.CATEGORY_LABEL[categoryOf(id)] || 'Noun';
+    var notes = F.noteViews(p);
+    els.detailBody.replaceChildren(
+      el('h2', { text: displayName(p) }),
+      el('div', { class: 'subtitle' }, [label, notes.length ? ' ' : null, notes.length ? aiBadge() : null]),
+      el('dl', { class: 'fields' }, [
+        el('dt', { text: 'Category' }), el('dd', { text: label }),
+        el('dt', { text: 'First mention' }), el('dd', null, [firstMentionLinks(p)])
+      ]),
+      notesSection(notes, label.toLowerCase())
+    );
+    els.detail.hidden = false;
+    els.detail.scrollTop = 0;
+  }
+
   function renderDetail(id) {
     var idx = state.index;
     var p = idx.byId.get(id);
+    if (!p) return renderNounDetail(id);
     var notes = F.noteViews(p);
     var age = ageText(p);
 
@@ -777,30 +826,15 @@
       el('dt', { text: 'Siblings' }), el('dd', null, [linksOrNone(idx.siblingsOf.get(id).map(function (s) { return personLink(s.id, SIBLING_KIND[s.kind]); }), 'None recorded')])
     ]);
 
-    var notesSection;
-    if (notes.length) {
-      notesSection = el('section', { class: 'notes-section' }, [
-        el('h3', null, [notes.length > 1 ? 'Notes (' + notes.length + ')' : 'Notes', aiBadge()]),
-        el('div', { class: 'ai-disclaimer', role: 'note' }, [
-          'Notes compiled by an AI from scripture references — verify against the verses linked below.'
-        ])
-      ].concat(notes.map(renderNote)));
-    } else {
-      notesSection = el('section', { class: 'notes-section' }, [
-        el('h3', { text: 'Notes' }),
-        el('p', { class: 'no-notes', text: 'No notes gathered for this person yet.' })
-      ]);
-    }
-
     els.detailBody.replaceChildren(
       el('h2', { text: displayName(p) }),
       el('div', { class: 'subtitle' }, [
-        'Generation ' + genText(p.generation) + ' · ' + genderLabel(p.gender),
+        'Person \u00b7 Generation ' + genText(p.generation) + ' · ' + genderLabel(p.gender),
         notes.length ? ' ' : null,
         notes.length ? aiBadge() : null
       ]),
       fields,
-      notesSection
+      notesSection(notes, 'person')
     );
     els.detail.hidden = false;
     els.detail.scrollTop = 0;
@@ -833,11 +867,12 @@
   // ---------------------------------------------------------------- edit mode
 
   /*
-   * Edit mode turns the detail panel into a form for the selected person.
+   * Edit mode turns the detail panel into a form for the selected noun
+   * (a person, place or thing; "Add new" creates one in any category).
    * There is no save button: every change schedules a save EDIT_DEBOUNCE_MS
-   * after the last keystroke. A save sends the WHOLE people array to
-   * POST /api/people, which validates it with family.js and writes
-   * data/people.json; on success the data is re-fetched and re-rendered
+   * after the last keystroke. A save sends the WHOLE nouns object to
+   * POST /api/nouns, which validates it with family.js and writes
+   * data/nouns.json; on success the data is re-fetched and re-rendered
    * through init(), the same path the first load uses. The form itself is
    * kept (not rebuilt) for the same person, so typing and the iOS keyboard
    * are never interrupted by a save landing.
@@ -864,7 +899,7 @@
 
   function toggleEdit() {
     var id = state.selectedId;
-    if (!id || !state.index || !state.index.byId.has(id)) return;
+    if (!id || !isNoun(id)) return;
     if (edit.on) {
       leaveEdit();
       renderDetail(id);
@@ -990,7 +1025,8 @@
   function renderEdit(id) {
     var idx = state.index;
     var p = idx.byId.get(id);
-    var f = { id: id, noteRows: [] };
+    if (!p) return renderNounEdit(id);
+    var f = { id: id, category: 'people', noteRows: [] };
 
     f.title = el('h2', { text: displayName(p) });
     f.chip = el('span', { class: 'save-chip', role: 'status', 'aria-live': 'polite', text: 'Saved ✓' });
@@ -1058,13 +1094,127 @@
       editField('Spouses', f.spouses, spousesId),
       el('div', { class: 'ef-states' }, stateFields),
       editField('First mention', el('div', { class: 'ef-static', text: p.firstMention || 'Not recorded' })),
-      el('section', { class: 'notes-section' }, [el('h3', { text: 'Notes' }), f.notesBox, addNoteBtn])
+      el('section', { class: 'notes-section' }, [el('h3', { text: 'Notes' }), f.notesBox, addNoteBtn]),
+      addNounRow()
     ]);
 
     edit.form = f;
     els.detailBody.replaceChildren(f.root);
     els.detail.hidden = false;
     els.detail.scrollTop = 0;
+  }
+
+  /** Edit form for a place or thing: name and notes (category and first
+   *  mention are shown read-only). Saves through the same autosave path. */
+  function renderNounEdit(id) {
+    var p = state.index.nouns.get(id);
+    var label = F.CATEGORY_LABEL[categoryOf(id)] || 'Noun';
+    var f = { id: id, category: categoryOf(id), noteRows: [] };
+    f.title = el('h2', { text: displayName(p) });
+    f.chip = el('span', { class: 'save-chip', role: 'status', 'aria-live': 'polite', text: 'Saved \u2713' });
+    f.errorBox = el('div', { class: 'ef-errors', role: 'alert', hidden: true });
+    var nameId = editId('name');
+    f.name = el('input', { id: nameId, class: 'ef-input', type: 'text', autocomplete: 'off', placeholder: 'Nameless', value: typeof p.name === 'string' ? p.name : '' });
+    f.notesBox = el('div', { class: 'ef-notes' });
+    notesOf(p).forEach(function (n) { addNoteRow(f, n); });
+    var addNoteBtn = el('button', {
+      type: 'button', class: 'btn ef-btn', text: 'Add note',
+      onclick: function () { addNoteRow(f, null).textarea.focus(); }
+    });
+    f.root = el('form', {
+      class: 'edit-form',
+      novalidate: true,
+      onsubmit: function (e) { e.preventDefault(); flushSave(); },
+      oninput: scheduleSave,
+      onchange: scheduleSave
+    }, [
+      el('div', { class: 'ef-head' }, [f.title, f.chip]),
+      el('div', { class: 'subtitle', text: 'Editing ' + label.toLowerCase() + ' - changes save automatically.' }),
+      f.errorBox,
+      editField('Name', f.name, nameId),
+      editField('Category', el('div', { class: 'ef-static', text: label })),
+      editField('First mention', el('div', { class: 'ef-static', text: p.firstMention || 'Not recorded' })),
+      el('section', { class: 'notes-section' }, [el('h3', { text: 'Notes' }), f.notesBox, addNoteBtn]),
+      addNounRow()
+    ]);
+    edit.form = f;
+    els.detailBody.replaceChildren(f.root);
+    els.detail.hidden = false;
+    els.detail.scrollTop = 0;
+  }
+
+  /** "Add new: Person / Place / Thing", at the foot of every edit form. */
+  function addNounRow() {
+    return el('div', { class: 'ef-field ef-add' }, [
+      el('span', { class: 'ef-label', text: 'Add new' }),
+      el('div', { class: 'ef-row' }, F.NOUN_CATEGORIES.map(function (cat) {
+        return el('button', {
+          type: 'button', class: 'btn ef-btn', text: F.CATEGORY_LABEL[cat],
+          onclick: function () { addNoun(cat); }
+        });
+      }))
+    ]);
+  }
+
+  /** Deep copy of everything loaded, in the nouns.json shape, for a save. */
+  function nounsData() {
+    var L = state.index.lists;
+    return JSON.parse(JSON.stringify({ people: L.people, places: L.places, things: L.things }));
+  }
+
+  /**
+   * Create a noun in `cat`: asks for its name and first-mention verse
+   * (required for a person, optional for a place/thing), derives a unique
+   * kebab-case id, saves the whole file through POST /api/nouns, then opens
+   * the new record in edit mode. Queued on edit.chain so a pending edit
+   * saves first and is never overwritten.
+   */
+  function addNoun(cat) {
+    var label = F.CATEGORY_LABEL[cat].toLowerCase();
+    var name = window.prompt('Name of the new ' + label + ':', '');
+    if (name === null) return;
+    var fm = window.prompt('First mention - the verse where its name is first stated, e.g. Genesis 2:8' +
+      (cat === 'people' ? '' : ' (optional, leave blank if unsure)') + ':', '');
+    if (fm === null) return;
+    name = name.trim();
+    fm = fm.trim();
+    flushSave();
+    var id = null;
+    edit.chain = edit.chain.then(function () {
+      var data = nounsData();
+      var base = (name || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || cat;
+      var n = 2;
+      id = base;
+      while (state.index.nouns.has(id)) id = base + '-' + n++;
+      var rec = cat === 'people'
+        ? { id: id, name: name, gender: 'unknown', generation: 'unknown', age: 'unknown', mom: 'unknown', dad: 'unknown',
+          spouses: [], spousesState: 'unknown', childrenState: 'unknown', siblingsState: 'unknown', firstMention: fm, notes: [] }
+        : { id: id, name: name, notes: [] };
+      if (cat !== 'people' && fm) rec.firstMention = fm;
+      data[cat].push(rec);
+      return fetch('/api/nouns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify(data)
+      }).then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (json) {
+          if (!res.ok || !json || !json.ok) {
+            var problems = json && Array.isArray(json.problems) ? json.problems : [(json && json.error) || ('Server responded ' + res.status)];
+            window.alert('The new ' + label + ' was not added:\n\n' + problems.join('\n'));
+            return;
+          }
+          return reloadAfterSave().then(function () {
+            if (!isNoun(id)) return;
+            leaveEdit();
+            select(id, { scroll: true });
+            toggleEdit();
+          });
+        });
+      });
+    }).catch(function () {
+      window.alert('Could not reach the server, so the new ' + label + ' was NOT added.');
+    });
   }
 
   /** One note: commentary textarea, refs input, Remove. `orig` keeps the
@@ -1104,6 +1254,8 @@
       if (n.cb.checked) return 'unknown';
       return n.input.value === '' ? null : Number(n.input.value);
     };
+    var notes = f.noteRows.map(function (r) { return { orig: r.orig, text: r.textarea.value, refsText: r.refs.value }; });
+    if (f.category !== 'people') return { name: f.name.value.trim(), notes: notes };
     var states = {};
     Object.keys(f.states).forEach(function (k) { states[k] = f.states[k].value; });
     return {
@@ -1115,7 +1267,7 @@
       dad: f.dad.value,
       spousesText: f.spouses.value,
       states: states,
-      notes: f.noteRows.map(function (r) { return { orig: r.orig, text: r.textarea.value, refsText: r.refs.value }; })
+      notes: notes
     };
   }
 
@@ -1159,12 +1311,15 @@
   }
 
   function commitSave(f, v) {
-    var people = JSON.parse(JSON.stringify(state.people));
+    var data = nounsData();
+    var people = data.people;
     var me = null;
-    people.forEach(function (q) { if (q.id === f.id) me = q; });
-    if (!me) { showEditErrors(f, ['This person is no longer in the data, so the change was not saved.']); return; }
+    (data[f.category] || []).forEach(function (q) { if (q.id === f.id) me = q; });
+    if (!me) { showEditErrors(f, ['This record is no longer in the data, so the change was not saved.']); return; }
 
     me.name = v.name;
+    // Places and things carry only a name and notes.
+    if (f.category !== 'people') return finishSave(f, v, me, data);
     me.gender = v.gender;
     me.generation = v.generation;
     me.age = v.age;
@@ -1200,7 +1355,11 @@
       if (val === 'known') delete me[k];
       else me[k] = val;
     });
+    return finishSave(f, v, me, data);
+  }
 
+  /** Notes (every category), then POST the whole nouns object. */
+  function finishSave(f, v, me, data) {
     if (v.notes.length || me.notes !== undefined) {
       me.notes = v.notes.map(function (n) {
         var out = n.orig ? JSON.parse(JSON.stringify(n.orig)) : {};
@@ -1215,11 +1374,11 @@
       });
     }
 
-    return fetch('/api/people', {
+    return fetch('/api/nouns', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       cache: 'no-store',
-      body: JSON.stringify(people)
+      body: JSON.stringify(data)
     }).then(function (res) {
       return res.text().then(function (body) {
         var json;
@@ -1242,9 +1401,9 @@
   /** Re-fetch and re-render through init(), the normal load path. The save
    *  already succeeded, so a failed reload just leaves the old view up. */
   function reloadAfterSave() {
-    return fetch('/api/people', { cache: 'no-store' })
+    return fetch('/api/nouns', { cache: 'no-store' })
       .then(function (res) { return res.ok ? res.json() : null; })
-      .then(function (raw) { if (Array.isArray(raw)) init(raw); })
+      .then(function (raw) { if (isNounsObject(raw)) init(raw); })
       .catch(function () {});
   }
 
@@ -1763,7 +1922,7 @@
     reader.token++;
     if (!opts.keepHash && history.replaceState && /^#read=/.test(location.hash)) {
       history.replaceState(null, '', state.selectedId
-        ? '#person=' + encodeURIComponent(state.selectedId)
+        ? nounHash(state.selectedId)
         : location.pathname + location.search);
     }
     if (opts.restoreFocus) els.bibleBtn.focus({ preventScroll: true });
@@ -1847,7 +2006,8 @@
         parts.push(el('button', {
           type: 'button',
           class: 'name-hl',
-          title: 'Show ' + displayName(o.person) + ' in the family tree',
+          title: o.category === 'people' ? 'Show ' + displayName(o.person) + ' in the family tree'
+            : 'Show ' + displayName(o.person) + ' (' + (F.CATEGORY_LABEL[o.category] || 'Noun') + ')',
           onclick: function () { goToPerson(o.person.id); }
         }, [o.text]));
         last = o.end;

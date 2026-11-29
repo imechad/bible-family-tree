@@ -1,0 +1,47 @@
+Bible Noun Explorer: Transform the People Tree into a Multi-Noun Explorer (People, Places, Things).
+
+IMPORTANT: MINIMAL changes only. Do not rewrite large sections.
+
+## Mission
+The app is no longer just a family tree; it is a repository for significant nouns (people, places, things) typically bound by natural physics. People are the first noun category and the only one with complex relationship variables; other categories (Places, Things) start with IDs, Names, and Notes.
+
+## What already exists
+- server.js: serves `data/people.json` via `/api/people`.
+- data/people.json: current person data.
+- public/family.js: contains the logic for building the index (`F.buildIndex`) and linking verses.
+- public/app.js: contains the UI logic for the tree, detail panel, and editor.
+
+## The Change
+
+### 1. Data Structure Shift
+- Rename `data/people.json` to `data/nouns.json`.
+- The file must be a JSON object with categories: `{"people": [...], "places": [...], "things": [...]}`.
+- Move the existing Adam record into the `people` array.
+- In `server.js`, change the `/api/people` route to `/api/nouns`. It must serve the entire `data/nouns.json` object.
+
+### 2. Logic & UI (app.js / family.js)
+- Update `F.buildIndex` to accept the new noun object. It should index all nouns across all categories by ID and by Name.
+- The Bible reader's name-resolution logic must now match and linkify ALL nouns (People, Places, Things).
+- The Search/Filters panel should remain primarily focused on People for now, but ensure it doesn't crash when other noun types exist in the index.
+- The Detail Panel: When a noun is selected (via reader or search), show its category and its notes. If it's a person, show the existing family variables; if it's a place/thing, show its Name and Notes.
+
+### 3. README Update
+- Rewrite the intro to explain the new mission: "Documenting all significant nouns (people, places, things) bound by natural physics, starting from Genesis 1."
+- Define the `nouns.json` schema.
+
+### 4. Edit Mode
+- The editor should now support adding/editing Nouns in different categories.
+
+### 5. Consistency sweep (must-do)
+- Update EVERY `/api/people` reference across server.js, app.js, tests (load path, editor autosave POST, server smoke tests) to `/api/nouns`.
+- Update the tests file: the server-write tests (POST round-trip, 400-with-problems, atomic pretty write, 405-on-other-paths) must run against `/api/nouns` and the new object shape; keep the same coverage strength. Report the final pass count.
+- Cache-bust: bump `family.js`/`app.js` script tags in index.html to `?v=14` and update the cache-bust test assertion.
+- README: the walk banner must now say the walk restarts at Genesis 1 documenting significant nouns (people, places, things) bound by natural physics; People remain the only category with relationship variables for now; every category has AI-gathered notes with verse links.
+- The server must keep re-reading data on every request, and POST /api/nouns keeps the same validate-then-atomic-write behavior as before (rename of the old endpoint, extended shape).
+- Do NOT lose Adam's existing record: the people array must carry the exact person data from the old file (name edits included, e.g. the in-progress note text).
+- Backups go to /tmp (NOT a folder inside the repo). No git commands. ASCII only in code (existing typographic chars in data/README stay).
+
+## Constraints
+- Do NOT break the existing Family Tree visualization for the People category.
+- Ensure the Bible reader highlights names of People, Places, and Things.
+- 60/60 tests (or updated equivalents).

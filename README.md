@@ -1,28 +1,37 @@
-# Bible Family Tree Explorer
+# Bible Noun Explorer
 
-A self-hosted, single-page family tree explorer: a pannable/zoomable tree laid out in
-generation rows, where each couple's lines meet at a small junction and their children
-fan out below it, a build-your-own Filters panel where every field has its own controls
-(contains boxes for name/mom/dad, is / is between / is unknown for generation and age, a
-gender dropdown, amount or name for child/sibling/spouse, has / no / contains for notes),
-a detail panel showing each person's relatives and scripture-cited, AI-gathered notes,
-and a built-in KJV Bible reader whose highlighted names jump straight to that person in
-the tree.
+**Documenting all significant nouns (people, places, things) bound by natural physics,
+starting from Genesis 1.** Every noun the text names is recorded in `data/nouns.json`
+under one of three categories, each with AI-gathered notes that cite (and link to) the
+verses they come from. People are the first category and the only one with
+relationship variables (parents, spouses, derived children and siblings), so they also
+get a pannable/zoomable family tree laid out in generation rows, where each couple's
+lines meet at a small junction and their children fan out below it. Places and things
+start simpler: an id, a name and notes.
 
-> **⚠ THE WALK IS UNDERWAY — GENESIS 2.** The Bible is being entered verse by verse,
-> starting at the beginning. Genesis 1 named **no people** — it names things (Day, Night,
-> Heaven, Earth, Seas) and creates "man… male and female" without naming either. Genesis
-> 2 names **Adam** — the KJV first calls him *Adam* at **Genesis 2:19** (every verse
-> before it says only "the man") — and he is now the tree's first person: formed from
-> the dust (Genesis 2:7), no parents (`mom`/`dad` = `"none"`), no siblings, generation 1,
-> age not recorded. His wife is built from his rib and *called Woman* (Genesis 2:22-23),
-> but her proper name **Eve** is not stated until **Genesis 3:20**, which has not been
-> walked yet — a person enters the tree only at the verse where their name is stated, so
-> she is not on the tree yet and Adam's marriage is recorded in his notes but not drawn.
-> People are added **only by editing the data files** — no code changes needed. God, who
-> acts throughout both chapters, is not a person record in the tree. The retired
-> phase-1 demo family (the invented "Vell" dynasty) lives on only as a test fixture
-> inside `tests/data.test.js`, keeping the search/filter engine tests honest.
+Around that sit a build-your-own Filters panel for people (contains boxes for
+name/mom/dad, is / is between / is unknown for generation and age, a gender dropdown,
+amount or name for child/sibling/spouse, has / no / contains for notes), a detail panel
+showing any noun's category and notes (plus, for a person, their relatives), an edit
+mode for adding and editing nouns in every category, and a built-in KJV Bible reader
+whose highlighted names (people, places and things) jump straight to that noun.
+
+> **⚠ THE WALK RESTARTS AT GENESIS 1.** The Bible is being entered verse by verse from
+> the beginning again, this time documenting every **significant noun — people, places
+> and things — bound by natural physics**, not only people. **People remain the only
+> category with relationship variables for now**; places and things carry an id, a name
+> and notes. **Every category has AI-gathered notes with verse links** that open the
+> built-in reader. The people already walked carry over unchanged: **Adam** — first
+> called *Adam* at **Genesis 2:19** (every verse before it says only "the man") — formed
+> from the dust (Genesis 2:7), no parents (`mom`/`dad` = `"none"`), no siblings,
+> generation 1, age not recorded. His wife is built from his rib and *called Woman*
+> (Genesis 2:22-23), but her proper name **Eve** is not stated until **Genesis 3:20** —
+> a noun enters the data only at the verse where its name is stated, so she is not in
+> the tree yet and Adam's marriage is recorded in his notes but not drawn. Nouns are
+> added **by editing the data file or through edit mode** — no code changes needed.
+> God, who acts throughout, is not a noun record. The retired phase-1 demo family (the
+> invented "Vell" dynasty) lives on only as a test fixture inside `tests/data.test.js`,
+> keeping the search/filter engine tests honest.
 
 ## Run it
 

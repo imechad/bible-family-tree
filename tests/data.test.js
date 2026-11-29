@@ -17,7 +17,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const DATA_FILE = path.join(ROOT, 'data', 'people.json');
+const DATA_FILE = path.join(ROOT, 'data', 'nouns.json');
 const Family = require(path.join(ROOT, 'public', 'family.js'));
 
 const tests = [];
@@ -25,12 +25,35 @@ const test = (name, fn) => tests.push({ name, fn });
 
 // ------------------------------------------------------------------ data file
 
+let nouns;
 let people;
-test('people.json parses as a JSON array', () => {
-  people = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-  assert(Array.isArray(people), 'top level must be an array');
-  // An EMPTY array is valid during the verse-by-verse walk: Genesis 1 names no
-  // people, so the file stays [] until the first named person (Genesis 2).
+test('nouns.json parses as an object of people / places / things arrays', () => {
+  nouns = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+  assert(nouns && typeof nouns === 'object' && !Array.isArray(nouns), 'top level must be an object');
+  assert.deepStrictEqual(Object.keys(nouns).sort(), ['people', 'places', 'things'], 'exactly the three categories');
+  for (const cat of Family.NOUN_CATEGORIES) assert(Array.isArray(nouns[cat]), `${cat} must be an array`);
+  // EMPTY categories are valid during the verse-by-verse walk.
+  people = nouns.people;
+  // Adam carried over from the retired people.json unchanged.
+  const adam = people.find((p) => p.id === 'adam');
+  assert(adam && adam.name === 'Adam' && adam.firstMention === 'Genesis 2:19' && adam.notes.length === 5, 'Adam is in people');
+});
+
+test('places and things have a unique id, a string name and valid notes', () => {
+  const seen = new Set(people.map((p) => p.id));
+  for (const cat of ['places', 'things']) {
+    for (const n of nouns[cat]) {
+      assert(typeof n.id === 'string' && n.id, `${cat}: id must be a non-empty string`);
+      assert(!seen.has(n.id), `duplicate id "${n.id}" (ids are unique across categories)`);
+      seen.add(n.id);
+      assert(typeof n.name === 'string', `${cat} ${n.id}: name must be a string`);
+      if (n.firstMention !== undefined) assert.strictEqual(Family.firstMentionProblem(n.firstMention), null, `${cat} ${n.id}: firstMention`);
+      for (const note of n.notes || []) {
+        assert(typeof note.text === 'string' && note.text.trim(), `${cat} ${n.id}: note text required`);
+        assert(Array.isArray(note.refs) && note.refs.length && note.refs.every(Family.isValidRef), `${cat} ${n.id}: note refs`);
+      }
+    }
+  }
 });
 
 test('ids are unique non-empty strings', () => {
@@ -150,8 +173,8 @@ test('empty data is valid: an empty array flows through validate, index and unio
   // The real data file held zero people through Genesis 1; from Genesis 2 on it
   // holds walked people (Adam first). Whatever it holds, it must validate clean:
   // Family.validate returns [] when there are no problems, and the server smoke
-  // test below proves /api/people serves the file as-is.
-  assert.deepStrictEqual(Family.validate(people), [], 'live people.json validates clean');
+  // test below proves /api/nouns serves the file as-is.
+  assert.deepStrictEqual(Family.validate(nouns), [], 'live nouns.json validates clean');
 });
 
 test('every note has text and at least one valid scripture ref', () => {
@@ -170,7 +193,8 @@ test('every note has text and at least one valid scripture ref', () => {
 });
 
 test('shared validator agrees the data is clean', () => {
-  assert.deepStrictEqual(Family.validate(people), []);
+  assert.deepStrictEqual(Family.validate(nouns), []);
+  assert.deepStrictEqual(Family.validate(people), [], 'the people array alone validates too');
 });
 
 // ------------------------------------------------------------------ logic units
@@ -187,7 +211,13 @@ test('buildIndex derives half-siblings and reports dangling refs without throwin
   assert.deepStrictEqual(idx.childrenOf.get('d'), ['a', 'b', 'c', 'e']);
   assert(idx.problems.some((p) => p.includes('ghost')), 'dangling ref should be reported');
   assert(idx.problems.some((p) => p.includes('Duplicate id "a"')), 'duplicate id should be reported');
-  assert.deepStrictEqual(Family.buildIndex({ not: 'an array' }).problems, ['people.json must contain a JSON array']);
+  assert.deepStrictEqual(Family.buildIndex({ not: 'an array' }).problems, [
+    'nouns.json has unknown category "not" (use people, places, things)',
+    'nouns.json "people" must be a JSON array (use [] for none)',
+    'nouns.json "places" must be a JSON array (use [] for none)',
+    'nouns.json "things" must be a JSON array (use [] for none)'
+  ]);
+  assert.deepStrictEqual(Family.buildIndex('junk').problems, ['nouns.json must be a JSON object: { "people": [], "places": [], "things": [] }']);
 });
 
 test('validate catches the mistakes a hand editor is likely to make', () => {
@@ -578,7 +608,7 @@ function get(port, urlPath) {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (c) => { body += c; });
-      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], body }));
+      res.on('end', () => resolve({ status: res.statusCode, type: res.headers['content-type'], cache: res.headers['cache-control'], body }));
     }).on('error', reject);
   });
 }
@@ -714,7 +744,7 @@ test('invalid state combinations are rejected', () => {
 
 // DEMO: the retired phase-1 family (34 Vells + the Genesis seed), recovered from git
 // history so the search/filter ENGINE tests keep running against the exact data
-// they were written for. data/people.json itself stays empty during the walk.
+// they were written for. data/nouns.json holds only walked nouns.
 const DEMO = [{"id":"garrow-vell","name":"Garrow Vell","firstMention":"Genesis 4:17","gender":"male","generation":1,"age":96,"mom":"none","dad":"none","spouses":["isoline-ashby"],"notes":[{"text":"DEMO NOTE: In this invented family saga, Garrow is the founder of the Vell house and is said to have planted the first orchard on the hill farm. The verse below is attached only to show how a quoted citation renders.","quotes":[{"ref":"Genesis 1:11","text":"And God said, Let the earth bring forth grass, the herb yielding seed, and the fruit tree yielding fruit after his kind, whose seed is in itself, upon the earth: and it was so."}],"refs":["Genesis 1:11"]},{"text":"DEMO NOTE: A second note with two references and no quote, to show a note can cite several passages (compare Genesis 2:15 with Genesis 8:22).","refs":["Genesis 2:15","Genesis 8:22"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"isoline-ashby","name":"Isoline Ashby","firstMention":"Genesis 4:18","gender":"female","generation":1,"age":91,"mom":"none","dad":"none","spouses":["garrow-vell"],"notes":[{"text":"DEMO NOTE: Fictional matriarch of the demo family. The made-up story says she kept the household ledger and named every grandchild.","quotes":[{"ref":"Genesis 1:28","text":"And God blessed them, and God said unto them, Be fruitful, and multiply, and replenish the earth, and subdue it: and have dominion over the fish of the sea, and over the fowl of the air, and over every living thing that moveth upon the earth."}],"refs":["Genesis 1:28"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"bram-vell","name":"Bram Vell","firstMention":"Genesis 4:19","gender":"male","generation":2,"age":78,"mom":"isoline-ashby","dad":"garrow-vell","spouses":["maelis-dunhart"],"notes":[{"text":"DEMO NOTE: Eldest son in the mock dynasty. This note shows a verse range citation.","quotes":[{"ref":"Genesis 2:24","text":"Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be one flesh."}],"refs":["Genesis 2:24","Genesis 2:18-25"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"maelis-dunhart","name":"Maelis Dunhart","firstMention":"Genesis 4:20","gender":"female","generation":2,"age":82,"mom":"unknown","dad":"unknown","spouses":["bram-vell"],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"tessaly-vell","name":"Tessaly Vell","firstMention":"Genesis 4:21","gender":"female","generation":2,"age":70,"mom":"isoline-ashby","dad":"garrow-vell","spouses":[],"notes":[{"text":"DEMO NOTE: In the invented story Tessaly raised her daughter alone after leaving for the coast. The father is deliberately left unrecorded to demo an empty Dad field.","refs":["Genesis 1:3"]}],"childrenState":"known","spousesState":"none","siblingsState":"known"},{"id":"corwin-vell","name":"Corwin Vell","firstMention":"Genesis 4:22","gender":"male","generation":2,"age":66,"mom":"isoline-ashby","dad":"garrow-vell","spouses":["liesl-thorne"],"notes":[{"text":"DEMO NOTE: Married to Liesl Thorne but childless in the demo data, to show an empty Children field and a couple block with no child lines. The made-up tale says he spent his life mapping the night sky.","quotes":[{"ref":"Genesis 1:16","text":"And God made two great lights; the greater light to rule the day, and the lesser light to rule the night: he made the stars also."}],"refs":["Genesis 1:16"]}],"childrenState":"none","spousesState":"known","siblingsState":"known"},{"id":"liesl-thorne","name":"Liesl Thorne","firstMention":"Genesis 4:23","gender":"female","generation":2,"age":64,"mom":"unknown","dad":"unknown","spouses":["corwin-vell"],"notes":[{"text":"DEMO NOTE: Married into the mock family and childless, so her block with Corwin shows a marriage with no child lines.","quotes":[{"ref":"Genesis 2:18","text":"And the LORD God said, It is not good that the man should be alone; I will make him an help meet for him."}],"refs":["Genesis 2:18"]}],"childrenState":"unknown","spousesState":"known","siblingsState":"known"},{"id":"ebbet-vell","name":"Ebbet Vell","firstMention":"Genesis 5:3","gender":"male","generation":3,"age":71,"mom":"maelis-dunhart","dad":"bram-vell","spouses":["ysolde-marrick"],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"ysolde-marrick","name":"Ysolde Marrick","firstMention":"Genesis 5:6","gender":"female","generation":3,"age":69,"mom":"unknown","dad":"unknown","spouses":["ebbet-vell"],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"nyra-vell","name":"Nyra Vell","firstMention":"Genesis 5:9","gender":"female","generation":3,"age":64,"mom":"maelis-dunhart","dad":"bram-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"unknown","siblingsState":"known"},{"id":"pell-vell","name":"Pell Vell","firstMention":"Genesis 5:12","gender":"male","generation":3,"age":"unknown","mom":"maelis-dunhart","dad":"bram-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"quillon-vell","name":"Quillon Vell","firstMention":"Genesis 5:15","gender":"male","generation":3,"age":39,"mom":"maelis-dunhart","dad":"bram-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"rowen-vell","name":"Rowen Vell","firstMention":"Genesis 5:18","gender":"female","generation":3,"age":58,"mom":"tessaly-vell","dad":"unknown","spouses":[],"notes":[{"text":"DEMO NOTE: Only child of a single mother in the mock data. Her son is also listed with no recorded father, so the pattern repeats two generations running.","refs":["Genesis 1:31"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"taddeo-vell","name":"Taddeo Vell","firstMention":"Genesis 6:9","gender":"male","generation":4,"age":80,"mom":"ysolde-marrick","dad":"ebbet-vell","spouses":["cassia-holloway","odile-fairbairn"],"notes":[{"text":"DEMO NOTE: The invented story says Taddeo married Cassia Holloway young; Brisk and Sorrel are their children.","quotes":[{"ref":"Genesis 2:24","text":"Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be one flesh."}],"refs":["Genesis 2:24"]},{"text":"DEMO NOTE: After Cassia, the mock tale has him marry Odile Fairbairn, mother of Tamsin. Compare the remarriage wording in Genesis 25:1.","quotes":[{"ref":"Genesis 25:1","text":"Then again Abraham took a wife, and her name was Keturah."}],"refs":["Genesis 25:1"]},{"text":"DEMO NOTE: A third note with no quote and two sources, to show each note keeps its own reference list.","refs":["Genesis 33:5","Genesis 48:9"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"cassia-holloway","name":"Cassia Holloway","firstMention":"Genesis 6:10","gender":"female","generation":4,"age":75,"mom":"unknown","dad":"unknown","spouses":["taddeo-vell"],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"odile-fairbairn","name":"Odile Fairbairn","firstMention":"Genesis 7:1","gender":"female","generation":4,"age":68,"mom":"unknown","dad":"unknown","spouses":["taddeo-vell"],"notes":[{"text":"DEMO NOTE: Taddeo's second wife in the invented story. She exists to prove a remarried person renders in two family blocks.","refs":["Genesis 25:1"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"wrenna-vell","name":"Wrenna Vell","firstMention":"Genesis 7:7","gender":"female","generation":4,"age":77,"mom":"ysolde-marrick","dad":"ebbet-vell","spouses":["fenwick-arlo"],"notes":[{"text":"DEMO NOTE: The invented story has Wrenna marry into the Arlo family, which is why her children carry a different surname. Cited verse is decorative, see Genesis 9:13.","quotes":[{"ref":"Genesis 9:13","text":"I do set my bow in the cloud, and it shall be for a token of a covenant between me and the earth."}],"refs":["Genesis 9:13"]},{"text":"DEMO NOTE: A second note for Wrenna. The fictional family remembers her as the one who kept the old orchard going for her children Lisska, Dovrin and Hale.","quotes":[{"ref":"Genesis 8:22","text":"While the earth remaineth, seedtime and harvest, and cold and heat, and summer and winter, and day and night shall not cease."}],"refs":["Genesis 8:22"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"fenwick-arlo","name":"Fenwick Arlo","firstMention":"Genesis 7:13","gender":"male","generation":4,"age":72,"mom":"unknown","dad":"unknown","spouses":["wrenna-vell"],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"ozric-vell","name":"Ozric Vell","firstMention":"Genesis 8:1","gender":"unknown","generation":4,"age":55,"mom":"rowen-vell","dad":"unknown","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"merrit-vell","name":"Merrit Vell","firstMention":"Genesis 8:15","gender":"female","generation":4,"age":61,"mom":"unknown","dad":"pell-vell","spouses":[],"notes":[{"text":"DEMO NOTE: Raised by her father alone in the made-up saga, so her Mom field is empty. This is the mirror image of the single-mother case.","quotes":[{"ref":"Genesis 11:1","text":"And the whole earth was of one language, and of one speech."}],"refs":["Genesis 11:1"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"brisk-vell","name":"Brisk Vell","firstMention":"Genesis 9:1","gender":"male","generation":5,"age":49,"mom":"cassia-holloway","dad":"taddeo-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"sorrel-vell","name":"Sorrel Vell","firstMention":"Genesis 9:18","gender":"female","generation":5,"age":52,"mom":"cassia-holloway","dad":"taddeo-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"tamsin-vell","name":"Tamsin Vell","firstMention":"Genesis 9:19","gender":"female","generation":5,"age":38,"mom":"odile-fairbairn","dad":"taddeo-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"lisska-arlo","name":"Lisska Arlo","firstMention":"Genesis 9:20","gender":"female","generation":5,"age":68,"mom":"wrenna-vell","dad":"fenwick-arlo","spouses":[],"notes":[{"text":"DEMO NOTE: Eldest of three full siblings in the demo data. The fictional story says she dreamed of a staircase to the stars the night her daughter was born.","quotes":[{"ref":"Genesis 28:12","text":"And he dreamed, and behold a ladder set up on the earth, and the top of it reached to heaven: and behold the angels of God ascending and descending on it."}],"refs":["Genesis 28:12"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"dovrin-arlo","name":"Dovrin Arlo","firstMention":"Genesis 9:28","gender":"male","generation":5,"age":63,"mom":"wrenna-vell","dad":"fenwick-arlo","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"hale-arlo","name":"Hale Arlo","firstMention":"Genesis 10:1","gender":"male","generation":5,"age":"unknown","mom":"wrenna-vell","dad":"fenwick-arlo","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"juniver-vell","name":"Juniver Vell","firstMention":"Genesis 10:2","gender":"female","generation":5,"age":40,"mom":"merrit-vell","dad":"unknown","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"kestrel-arlo","name":"Kestrel Arlo","firstMention":"Genesis 10:6","gender":"male","generation":6,"age":41,"mom":"lisska-arlo","dad":"unknown","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"thistle-arlo","name":"Thistle Arlo","firstMention":"Genesis 10:21","gender":"female","generation":6,"age":44,"mom":"lisska-arlo","dad":"unknown","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"pim-vell","name":"Pim Vell","firstMention":"Genesis 10:22","gender":"male","generation":6,"age":30,"mom":"unknown","dad":"brisk-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"lark-vell","name":"Lark Vell","firstMention":"Genesis 10:25","gender":"female","generation":6,"age":28,"mom":"unknown","dad":"brisk-vell","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"wick-arlo","name":"Wick Arlo","firstMention":"Genesis 11:10","gender":"male","generation":7,"age":9,"mom":"thistle-arlo","dad":"unknown","spouses":[],"notes":[],"childrenState":"known","spousesState":"known","siblingsState":"none"},{"id":"briar-vell","name":"Briar Vell","firstMention":"Genesis 11:26","gender":"female","generation":7,"age":6,"mom":"unknown","dad":"pim-vell","spouses":[],"notes":[{"text":"DEMO NOTE: Youngest person in the mock tree (generation 7). Present only to prove the layout handles a deep family line.","quotes":[{"ref":"Genesis 1:1","text":"In the beginning God created the heaven and the earth."}],"refs":["Genesis 1:1"]},{"text":"DEMO NOTE: Second note for Briar, quoting a different verse than the first so each note's quote can be checked separately.","quotes":[{"ref":"Genesis 1:3","text":"And God said, Let there be light: and there was light."}],"refs":["Genesis 1:3"]}],"childrenState":"known","spousesState":"known","siblingsState":"known"},{"id":"unknown-cousin","name":"Unknown Cousin","firstMention":"Genesis 11:31","gender":"unknown","generation":"unknown","age":"unknown","mom":"unknown","dad":"unknown","spouses":[],"notes":[],"childrenState":"unknown","spousesState":"unknown","siblingsState":"unknown"},{"id":"adam","name":"Adam","gender":"male","generation":1,"age":930,"mom":"none","dad":"none","spouses":["eve"],"notes":[],"firstMention":"Genesis 2:19"},{"id":"eve","name":"Eve","gender":"female","generation":1,"age":"unknown","mom":"none","dad":"none","spouses":["adam"],"notes":[],"firstMention":"Genesis 3:20"},{"id":"cain","name":"Cain","gender":"male","generation":2,"age":"unknown","mom":"eve","dad":"adam","spouses":[],"spousesState":"unknown","childrenState":"unknown","notes":[],"firstMention":"Genesis 4:1"},{"id":"abel","name":"Abel","gender":"male","generation":2,"age":"unknown","mom":"eve","dad":"adam","spouses":[],"spousesState":"unknown","childrenState":"unknown","notes":[],"firstMention":"Genesis 4:2"},{"id":"seth","name":"Seth","gender":"male","generation":2,"age":912,"mom":"eve","dad":"adam","spouses":[],"spousesState":"unknown","childrenState":"unknown","notes":[],"firstMention":"Genesis 4:25"}];
 
 // ------------------------------------------------------------------ filter builder rows
@@ -873,7 +903,7 @@ test('same name: byName is a multi-map holding every same-named person in data o
   assert.deepStrictEqual(marys.map((p) => p.id), ['mary-a', 'mary-b'], 'both kept, first to last in data order');
   assert(idx.byName.get('other').length === 1 && idx.byName.get('other')[0].id === 'other', 'unique names are length-1 arrays');
   assert(idx.byId.has('mary-a') && idx.byId.has('mary-b'));
-  assert.deepStrictEqual(Object.keys(idx).sort(), ['byId', 'byName', 'childrenOf', 'problems', 'siblingsOf', 'spousesOf']);
+  assert.deepStrictEqual(Object.keys(idx).sort(), ['byId', 'byName', 'categoryOf', 'childrenOf', 'lists', 'nouns', 'problems', 'siblingsOf', 'spousesOf']);
   // Nameless synthetic fixtures are still skipped.
   assert.strictEqual(Family.buildIndex([{ id: 'x' }]).byName.size, 0);
 });
@@ -1014,7 +1044,7 @@ test('firstMention: missing/empty, ranges, lists, bogus books and whole chapters
   }
 });
 
-test('firstMention: every person in people.json has one, and the verse exists in the KJV', () => {
+test('firstMention: every person in nouns.json has one, and the verse exists in the KJV', () => {
   for (const p of people) {
     assert.strictEqual(Family.firstMentionProblem(p.firstMention), null, `${p.id}: ${Family.firstMentionProblem(p.firstMention)}`);
     assert.strictEqual(typeof verseText(p.firstMention), 'string', `${p.id}: ${p.firstMention} is not a KJV verse`);
@@ -1098,6 +1128,49 @@ test('names: a still-ambiguous repeated name is plain text — never a guess', (
   assert.deepStrictEqual(occ('Garrow Vell', nested, 'Genesis 4:18'), [[0, 11, 'Garrow Vell', 'gv2']]);
 });
 
+test('nouns: every category is indexed by id and name, linked in the reader, validated; the tree and filters stay people-only', () => {
+  const data = {
+    people: [NP('adam-t', 'Adam', 'Genesis 2:19')],
+    places: [{ id: 'eden', name: 'Eden', firstMention: 'Genesis 2:8',
+      notes: [{ text: 'The garden was planted eastward in Eden (Genesis 2:8).', refs: ['Genesis 2:8'] }] }],
+    things: [{ id: 'tree-of-life', name: 'tree of life', notes: [] }, { id: 'nameless-thing', name: '' }]
+  };
+  const idx = Family.buildIndex(data);
+  assert.deepStrictEqual(idx.problems, []);
+  assert.deepStrictEqual([...idx.byId.keys()], ['adam-t'], 'relationship index holds people only');
+  assert.deepStrictEqual([...idx.nouns.keys()], ['adam-t', 'eden', 'tree-of-life', 'nameless-thing'], 'every noun by id');
+  assert.strictEqual(idx.categoryOf.get('eden'), 'places');
+  assert.strictEqual(idx.categoryOf.get('tree-of-life'), 'things');
+  assert.deepStrictEqual([...idx.byName.keys()].sort(), ['adam', 'eden', 'tree of life'], 'every named noun by name; nameless never');
+  assert.deepStrictEqual(idx.lists.places.map((p) => p.id), ['eden']);
+  assert.deepStrictEqual(Family.validate(data), [], 'clean nouns object validates');
+  // Reader: people, places and things are all linked, each tagged with its category.
+  const hits = (t, ref) => Family.findNameOccurrences(t, idx, ref, {}).map((o) => [o.text, o.person.id, o.category]);
+  assert.deepStrictEqual(hits('And the LORD God planted a garden eastward in Eden; and there he put the man', 'Genesis 2:8'),
+    [['Eden', 'eden', 'places']]);
+  assert.deepStrictEqual(hits('the tree of life also in the midst of the garden', 'Genesis 2:9'),
+    [['tree of life', 'tree-of-life', 'things']]);
+  assert.deepStrictEqual(hits('brought them unto Adam to see', 'Genesis 2:19'), [['Adam', 'adam-t', 'people']]);
+  // mentions.json may point at a place or thing.
+  assert.deepStrictEqual(Family.validateMentions({ 'Genesis 2:10': { Eden: 'eden' } }, idx), []);
+  // Ids are unique across categories; places/things get name, firstMention and note checks.
+  const dup = Family.buildIndex({ people: [NP('eden', 'Eden', 'Genesis 2:8')], places: [{ id: 'eden', name: 'Eden' }], things: [] });
+  assert(dup.problems.includes('Duplicate id "eden"'), dup.problems.join('\n'));
+  const bad = Family.validate({ people: [], places: [{ id: 'p1', name: 7, firstMention: 'Genesis 2:8-9',
+    notes: [{ text: 'x', refs: ['Hezekiah 1:1'] }] }, 'junk'], things: [{ name: 'no id' }] }).join('\n');
+  for (const needle of ['places "p1" name must be a string', 'places "p1" firstMention', 'places "p1" note #1 has unrecognised ref "Hezekiah 1:1"',
+    'places entry #1 is not an object', 'things entry #0 has no string id']) {
+    assert(bad.includes(needle), `expected "${needle}" in:\n${bad}`);
+  }
+  // The tree, filters and search only ever see people, and don't crash with other nouns present.
+  const peopleOnly = Array.from(idx.byId.values());
+  assert.strictEqual(Family.deriveUnions(idx).unions.length, 0);
+  assert.deepStrictEqual(Family.filterByRows(peopleOnly, idx, [{ field: 'name', value: 'ada' }]).map((p) => p.id), ['adam-t']);
+  assert.deepStrictEqual(Family.filterByRows(peopleOnly, idx, [{ field: 'name', value: 'eden' }]), [], 'places never show up in people filters');
+  assert.deepStrictEqual(Family.search(peopleOnly, idx, 'adam').map((r) => r.person.id), ['adam-t']);
+  assert.deepStrictEqual(Family.search(peopleOnly, idx, 'eden'), []);
+});
+
 test('mentions.json: validateMentions checks refs, ids and names; the real file (if any) is clean', () => {
   const list = [NP('mary-a', 'Mary', 'Luke 1:27'), NP('mary-b', 'Mary', 'Matthew 27:56'), NP('john', 'John', 'Matthew 3:1')];
   const idx = Family.buildIndex(list);
@@ -1118,28 +1191,28 @@ test('mentions.json: validateMentions checks refs, ids and names; the real file 
   const file = path.join(ROOT, 'data', 'mentions.json');
   if (fs.existsSync(file)) {
     const real = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert.deepStrictEqual(Family.validateMentions(real, Family.buildIndex(people)), []);
+    assert.deepStrictEqual(Family.validateMentions(real, Family.buildIndex(nouns)), []);
     for (const ref of Object.keys(real)) assert.strictEqual(typeof verseText(ref), 'string', `mentions.json: ${ref} is a KJV verse`);
   }
 });
 
-test('server boots, serves the page, and /api/people returns the array', () => withServer({}, async (port) => {
-  const api = await get(port, '/api/people');
+test('server boots, serves the page, and /api/nouns returns the whole nouns object', () => withServer({}, async (port) => {
+  const api = await get(port, '/api/nouns');
   assert.strictEqual(api.status, 200);
   assert.match(api.type, /application\/json/);
-  const list = JSON.parse(api.body);
-  assert(Array.isArray(list));
-  assert.strictEqual(list.length, people.length);
+  assert.strictEqual(api.cache, 'no-store');
+  assert.deepStrictEqual(JSON.parse(api.body), nouns, 'served exactly as on disk');
+  assert.strictEqual((await get(port, '/api/people')).status, 404, 'the old endpoint is gone');
 
   const page = await get(port, '/');
   assert.strictEqual(page.status, 200);
-  assert.match(page.body, /GENESIS 1 READ/);
-  assert.match(page.body, /no people are named in Genesis 1/, 'banner says why the tree is empty');
-  assert.match(page.body, /first named person arrives in Genesis 2/, 'banner points at what comes next');
+  assert.match(page.body, /THE WALK RESTARTS AT GENESIS 1/);
+  assert.match(page.body, /significant noun\s+\(people, places, things\) bound by natural physics/, 'banner states the mission');
+  assert.match(page.body, /People are the only category with\s+relationship variables/, 'banner says only people have relationships');
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=13') && page.body.includes('app.js?v=13'), 'both scripts cache-busted at v=13');
+  assert(page.body.includes('family.js?v=14') && page.body.includes('app.js?v=14'), 'both scripts cache-busted at v=14');
   assert(page.body.includes('styles.css?v=11'), 'stylesheet cache-busted at v=11');
   const kjvIndex = await get(port, '/kjv/index.json');
   assert.strictEqual(kjvIndex.status, 200, 'KJV files are served statically');
@@ -1154,23 +1227,29 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   }
   assert.strictEqual((await get(port, '/family.js')).status, 200);
   assert.strictEqual((await get(port, '/nope.txt')).status, 404);
-  const escape = await get(port, '/..%2fdata%2fpeople.json');
+  const escape = await get(port, '/..%2fdata%2fnouns.json');
   assert([403, 404].includes(escape.status), `path traversal should be blocked, got ${escape.status}`);
 }));
 
-test('malformed people.json yields a JSON error, and the server stays up', async () => {
+test('malformed or wrong-shape nouns.json yields a JSON error, and the server stays up', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bft-'));
-  const badFile = path.join(tmp, 'people.json');
-  fs.writeFileSync(badFile, '[ { "id": "oops", } ');
+  const badFile = path.join(tmp, 'nouns.json');
+  fs.writeFileSync(badFile, '{ "people": [ { "id": "oops", } ');
   try {
     await withServer({ DATA_FILE: badFile }, async (port, child) => {
-      const res = await get(port, '/api/people');
+      const res = await get(port, '/api/nouns');
       assert.strictEqual(res.status, 500);
-      assert.match(JSON.parse(res.body).error, /not valid JSON/);
-      // Fixing the file must work without a restart.
+      assert.match(JSON.parse(res.body).error, /nouns\.json is not valid JSON/);
+      // The old bare-array shape is no longer a valid file.
       fs.writeFileSync(badFile, '[]');
-      const fixed = await get(port, '/api/people');
+      const arr = await get(port, '/api/nouns');
+      assert.strictEqual(arr.status, 500);
+      assert.match(JSON.parse(arr.body).error, /must be a JSON object/);
+      // Fixing the file must work without a restart (re-read on every request).
+      fs.writeFileSync(badFile, '{ "people": [], "places": [], "things": [] }');
+      const fixed = await get(port, '/api/nouns');
       assert.strictEqual(fixed.status, 200);
+      assert.deepStrictEqual(JSON.parse(fixed.body), { people: [], places: [], things: [] });
       assert.strictEqual(child.exitCode, null, 'server must still be running');
     });
   } finally {
@@ -1202,7 +1281,7 @@ test('GET /api/mentions: absent file yields {}, malformed yields 500, fixes need
   }
 });
 
-// ------------------------------------------------------------------ server writes (POST /api/people)
+// ------------------------------------------------------------------ server writes (POST /api/nouns)
 
 function post(port, urlPath, bodyText) {
   return new Promise((resolve, reject) => {
@@ -1220,99 +1299,119 @@ function post(port, urlPath, bodyText) {
   });
 }
 
-// Every write test works on a TEMP COPY; the real data/people.json is never touched.
+// Every write test works on a TEMP COPY; the real data/nouns.json is never touched.
 async function withTempDataServer(fn) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bft-write-'));
-  const file = path.join(tmp, 'people.json');
+  const file = path.join(tmp, 'nouns.json');
   fs.copyFileSync(DATA_FILE, file);
   const realBefore = fs.readFileSync(DATA_FILE, 'utf8');
   try {
     await withServer({ DATA_FILE: file }, (port, child) => fn(port, child, file));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
-    assert.strictEqual(fs.readFileSync(DATA_FILE, 'utf8'), realBefore, 'real data/people.json must be untouched');
+    assert.strictEqual(fs.readFileSync(DATA_FILE, 'utf8'), realBefore, 'real data/nouns.json must be untouched');
   }
 }
 
-test('POST /api/people: a valid edit is saved, served back, and written pretty-printed', async () => {
+test('POST /api/nouns: a valid edit is saved, served back, and written pretty-printed', async () => {
   await withTempDataServer(async (port, child, file) => {
-    const people = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const adam = people.find((p) => p.id === 'adam');
-    assert.ok(adam, 'temp copy should hold Adam');
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const adam = data.people.find((p) => p.id === 'adam');
+    assert.ok(adam, 'temp copy should hold Adam in people');
     adam.age = 930;
-    const res = await post(port, '/api/people', JSON.stringify(people));
+    // Places and things round-trip in the same save.
+    data.places.push({ id: 'eden-test', name: 'Eden', firstMention: 'Genesis 2:8',
+      notes: [{ text: 'A garden planted eastward in Eden (Genesis 2:8).', refs: ['Genesis 2:8'] }] });
+    data.things.push({ id: 'tree-of-life-test', name: 'tree of life', notes: [] });
+    const res = await post(port, '/api/nouns', JSON.stringify(data));
     assert.strictEqual(res.status, 200, res.body);
     assert.match(res.type, /application\/json/);
     assert.strictEqual(res.cache, 'no-store');
-    assert.deepStrictEqual(JSON.parse(res.body), { ok: true, count: people.length });
+    const total = data.people.length + data.places.length + data.things.length;
+    assert.deepStrictEqual(JSON.parse(res.body), { ok: true, count: total });
 
-    const after = await get(port, '/api/people');
+    const after = await get(port, '/api/nouns');
     assert.strictEqual(after.status, 200);
-    assert.strictEqual(JSON.parse(after.body).find((p) => p.id === 'adam').age, 930);
+    const served = JSON.parse(after.body);
+    assert.deepStrictEqual(served, data, 'the whole object is served back as saved');
+    assert.strictEqual(served.people.find((p) => p.id === 'adam').age, 930);
+    assert.strictEqual(served.places[served.places.length - 1].id, 'eden-test');
 
     const onDisk = fs.readFileSync(file, 'utf8');
-    assert.strictEqual(onDisk, JSON.stringify(people, null, 2) + '\n', 'file is 2-space pretty JSON + newline');
+    assert.strictEqual(onDisk, JSON.stringify(data, null, 2) + '\n', 'file is 2-space pretty JSON + newline');
     assert.ok(!fs.existsSync(file + '.tmp'), 'temp write file is renamed away');
     assert.strictEqual(child.exitCode, null, 'server must still be running');
   });
 });
 
-test('POST /api/people: non-arrays, bad JSON and invalid data are rejected with 400 and nothing is written', async () => {
+test('POST /api/nouns: wrong shapes, bad JSON and invalid data are rejected with 400 and nothing is written', async () => {
   await withTempDataServer(async (port, child, file) => {
     const before = fs.readFileSync(file, 'utf8');
+    const reject400 = async (body, re) => {
+      const res = await post(port, '/api/nouns', body);
+      assert.strictEqual(res.status, 400, body + ' -> ' + res.body);
+      const json = JSON.parse(res.body);
+      assert.ok(Array.isArray(json.problems) && json.problems.length > 0, body + ' -> problems list');
+      if (re) assert.ok(json.problems.some((p) => re.test(p)), json.problems.join('\n'));
+      return json.problems;
+    };
 
-    const notArray = await post(port, '/api/people', '{"id":"adam"}');
-    assert.strictEqual(notArray.status, 400);
-    assert.ok(Array.isArray(JSON.parse(notArray.body).problems));
+    // The old bare-array shape, a bare person and a partial object are all refused.
+    await reject400('[{"id":"adam"}]', /must be a JSON object of noun arrays/);
+    await reject400('{"id":"adam"}', /missing or not an array: people, places, things/);
+    await reject400('{"people":[],"places":[]}', /missing or not an array: things/);
+    await reject400('{"people":[],"places":{},"things":[]}', /missing or not an array: places/);
 
-    const badJson = await post(port, '/api/people', '[ {"id": "adam",} ');
+    const badJson = await post(port, '/api/nouns', '{ "people": [ {"id": "adam",} ');
     assert.strictEqual(badJson.status, 400);
     assert.match(JSON.parse(badJson.body).error, /not valid JSON/);
 
-    const notObjects = await post(port, '/api/people', '[1, 2]');
-    assert.strictEqual(notObjects.status, 400);
-    assert.ok(Array.isArray(JSON.parse(notObjects.body).problems));
+    await reject400('{"people":[1,2],"places":[],"things":[]}', /people entry #0 is not an object/);
+    await reject400('{"people":[],"places":["x"],"things":[]}', /places entry #0 is not an object/);
 
     // A same-gender spouse pair fails family.js validation.
-    const people = JSON.parse(before);
-    const adam = people.find((p) => p.id === 'adam');
+    const data = JSON.parse(before);
+    const adam = data.people.find((p) => p.id === 'adam');
     const twin = { ...JSON.parse(JSON.stringify(adam)), id: 'adam-twin', name: 'Adam Twin', spouses: ['adam'] };
     delete twin.spousesState;
     adam.spouses = ['adam-twin'];
     delete adam.spousesState;
-    people.push(twin);
-    const invalid = await post(port, '/api/people', JSON.stringify(people));
-    assert.strictEqual(invalid.status, 400);
-    const problems = JSON.parse(invalid.body).problems;
-    assert.ok(Array.isArray(problems) && problems.length > 0);
-    assert.ok(problems.some((p) => /both male/.test(p)), problems.join('\n'));
+    data.people.push(twin);
+    await reject400(JSON.stringify(data), /both male/);
 
-    const minimal = await post(port, '/api/people', '[{"id":"x"}]');
-    assert.strictEqual(minimal.status, 400);
-    assert.ok(JSON.parse(minimal.body).problems.length > 0);
+    await reject400('{"people":[{"id":"x"}],"places":[],"things":[]}');
+
+    // Place/thing rules: a bad note ref, a cross-category duplicate id, an unknown category.
+    const clean = JSON.parse(before);
+    await reject400(JSON.stringify({ ...clean, places: [{ id: 'eden', name: 'Eden', notes: [{ text: 'x', refs: ['Hezekiah 1:1'] }] }] }),
+      /places "eden" note #1 has unrecognised ref/);
+    await reject400(JSON.stringify({ ...clean, things: [{ id: 'adam', name: 'Adam' }] }), /Duplicate id "adam"/);
+    await reject400(JSON.stringify({ ...clean, place: [] }), /unknown category "place"/);
 
     assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'rejected posts must not change the file');
     assert.strictEqual(child.exitCode, null, 'server must still be running');
   });
 });
 
-test('POST /api/people: a person whose name is "" is accepted and saved', async () => {
+test('POST /api/nouns: a person whose name is "" is accepted and saved', async () => {
   await withTempDataServer(async (port, child, file) => {
-    const people = JSON.parse(fs.readFileSync(file, 'utf8'));
-    people.push({ id: 'nameless-test', name: '', gender: 'male', generation: 1, age: 'unknown', mom: 'none', dad: 'none',
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    data.people.push({ id: 'nameless-test', name: '', gender: 'male', generation: 1, age: 'unknown', mom: 'none', dad: 'none',
       spouses: [], children: [], siblings: [], firstMention: 'Genesis 2:19', notes: [] });
-    const res = await post(port, '/api/people', JSON.stringify(people));
+    const res = await post(port, '/api/nouns', JSON.stringify(data));
     assert.strictEqual(res.status, 200, res.body);
-    const saved = JSON.parse(fs.readFileSync(file, 'utf8')).find((p) => p.id === 'nameless-test');
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8')).people.find((p) => p.id === 'nameless-test');
     assert.ok(saved, 'nameless person written to the temp file');
     assert.strictEqual(saved.name, '');
   });
 });
 
-test('POST is only accepted on /api/people; other paths stay 405', async () => {
-  await withTempDataServer(async (port) => {
-    const res = await post(port, '/api/mentions', '{}');
-    assert.strictEqual(res.status, 405);
+test('POST is only accepted on /api/nouns; other paths (including the old /api/people) stay 405', async () => {
+  await withTempDataServer(async (port, child, file) => {
+    const before = fs.readFileSync(file, 'utf8');
+    assert.strictEqual((await post(port, '/api/mentions', '{}')).status, 405);
+    assert.strictEqual((await post(port, '/api/people', '[]')).status, 405);
+    assert.strictEqual(fs.readFileSync(file, 'utf8'), before, 'a 405 never writes');
   });
 });
 
