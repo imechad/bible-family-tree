@@ -258,6 +258,33 @@ test('nameless: empty/whitespace names validate, display as "Nameless", stay out
   assert.deepStrictEqual(Family.findNameOccurrences('And Adam gave names to all cattle', idx, 'Genesis 2:20', {}).map((o) => o.person.id), ['y']);
 });
 
+test('section tabs: sectionModel gives an empty-state line or one row per item', () => {
+  // sectionModel lives inside app.js's browser IIFE; pull it and its helpers out and run them.
+  const appSrc = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+  const one = (re, what) => { const m = appSrc.match(re); assert(m, `${what} found in app.js`); return m[0]; };
+  const src = [
+    one(/function displayName\(p\) \{[^\n]*\}/, 'displayName'),
+    one(/function notesOf\(p\) \{[^\n]*\}/, 'notesOf'),
+    one(/function sectionModel\(cat, list\) \{[\s\S]*?\n {2}\}/, 'sectionModel')
+  ].join('\n');
+  const sectionModel = new Function(src + '\nreturn sectionModel;')();
+
+  assert.deepStrictEqual(sectionModel('places', []), { heading: 'Places', count: 'No places documented yet.', rows: [] });
+  assert.strictEqual(sectionModel('things', []).count, 'No things documented yet.');
+
+  const m = sectionModel('places', [
+    { id: 'eden', name: 'Eden', firstMention: 'Genesis 2:8', notes: [{ text: 'A garden eastward.', refs: ['Genesis 2:8'] }] },
+    { id: 'p2', name: '', notes: [] }
+  ]);
+  assert.strictEqual(m.heading, 'Places');
+  assert.strictEqual(m.count, '2 places');
+  assert.deepStrictEqual(m.rows, [
+    { id: 'eden', name: 'Eden', hasNotes: true, firstMention: 'Genesis 2:8' },
+    { id: 'p2', name: 'Nameless', hasNotes: false, firstMention: null }
+  ]);
+  assert.strictEqual(sectionModel('things', [{ id: 't', name: 'Ark' }]).count, '1 thing');
+});
+
 test('nameless: the Name "contains" filter finds unnamed people by "nameless"', () => {
   const list = [{ id: 'x', name: '' }, { id: 'y', name: 'Adam' }];
   const idx = Family.buildIndex(list);
@@ -1212,8 +1239,18 @@ test('server boots, serves the page, and /api/nouns returns the whole nouns obje
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=14') && page.body.includes('app.js?v=14'), 'both scripts cache-busted at v=14');
-  assert(page.body.includes('styles.css?v=11'), 'stylesheet cache-busted at v=11');
+  assert(page.body.includes('family.js?v=15') && page.body.includes('app.js?v=15'), 'both scripts cache-busted at v=15');
+  assert(page.body.includes('styles.css?v=15'), 'stylesheet cache-busted at v=15');
+  // Section tabs: People / Places / Things, in that order before Filters, People pressed by default.
+  const tabAt = (id) => page.body.indexOf(`id="${id}"`);
+  for (const id of ['section-people', 'section-places', 'section-things']) {
+    assert(tabAt(id) !== -1, `page should contain #${id}`);
+    assert(new RegExp(`id="${id}" class="btn section-tab"`).test(page.body), `#${id} is a section-tab button`);
+  }
+  assert(tabAt('section-people') < tabAt('section-places') && tabAt('section-places') < tabAt('section-things') &&
+    tabAt('section-things') < tabAt('filters-btn') && tabAt('filters-btn') < tabAt('bible-btn'), 'tabs first, then Filters, then Bible');
+  assert(/id="section-people"[^>]*aria-pressed="true"/.test(page.body), 'People is the active tab by default');
+  assert(/id="section-places"[^>]*aria-pressed="false"/.test(page.body) && /id="section-things"[^>]*aria-pressed="false"/.test(page.body));
   const kjvIndex = await get(port, '/kjv/index.json');
   assert.strictEqual(kjvIndex.status, 200, 'KJV files are served statically');
   assert.match(kjvIndex.type, /application\/json/);

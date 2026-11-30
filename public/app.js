@@ -56,7 +56,12 @@
     readerPrev: $('reader-prev'),
     readerNext: $('reader-next'),
     readerWhere: $('reader-where'),
-    readerBody: $('reader-body')
+    readerBody: $('reader-body'),
+    // Section tabs (People / Places / Things). The Places/Things list pane is
+    // built here and inserted next to the tree pane at startup.
+    sectionTabs: Array.prototype.slice.call(document.querySelectorAll('.section-tab')),
+    treePane: document.querySelector('.tree-pane'),
+    sectionPane: el('section', { id: 'section-pane', class: 'section-pane', 'aria-labelledby': 'section-heading', hidden: true })
   };
 
   var state = {
@@ -66,6 +71,7 @@
     nodeEls: new Map(),   // id -> [card elements]; a remarried person has one per union
     unionEls: [],     // [{ els: [svg nodes], members: [ids] }] for highlight toggling
     selectedId: null,
+    section: 'people', // active section tab: 'people' | 'places' | 'things'
     zoom: 1,
     // data/mentions.json: { "<Book C:V>": { "<display name>": "<person id>" } }.
     // Resolves repeated names in later verses; absent = empty.
@@ -220,6 +226,7 @@
     var index = F.buildIndex(raw);
     var problems = F.validate(raw, index);
     state.index = index;
+    if (state.section !== 'people') renderSection();
     // Everyone stays in the app: an "unknown" (or otherwise unusable)
     // generation is drawn in a trailing "Gen ?" band rather than dropped;
     // bad values are still reported in the warning.
@@ -662,6 +669,8 @@
   function select(id, opts) {
     if (!isNoun(id)) return;
     opts = opts || {};
+    // A scrolling jump to a person (reader link, deep link) needs the tree on screen.
+    if (opts.scroll && state.section !== 'people' && state.index.byId.has(id)) setSection('people');
     // The person hash replaces a reader hash: never both at once.
     if (!els.readerPanel.hidden) closeReader({ keepHash: true });
     state.selectedId = id;
@@ -1783,6 +1792,10 @@
       if (b.getAttribute('data-id') === state.selectedId) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
+    els.sectionPane.querySelectorAll('button[data-id]').forEach(function (b) {
+      if (b.getAttribute('data-id') === state.selectedId) b.setAttribute('aria-current', 'true');
+      else b.removeAttribute('aria-current');
+    });
   }
 
   function setResultsCollapsed(collapsed) {
@@ -2070,6 +2083,80 @@
     if (ref) { openReader(ref); return; }
     var id = idFromHash();
     if (id && id !== state.selectedId) select(id, { scroll: true });
+  });
+
+  // ---------------------------------------------------------------- section tabs
+
+  /** Pure view model for a Places / Things list: heading, count line and
+   *  one row per item. No DOM, so the tests run it directly. */
+  function sectionModel(cat, list) {
+    var n = list.length;
+    var one = cat === 'people' ? 'person' : cat.replace(/s$/, '');
+    return {
+      heading: cat.charAt(0).toUpperCase() + cat.slice(1),
+      count: n ? n + ' ' + (n === 1 ? one : cat) : 'No ' + cat + ' documented yet.',
+      rows: list.map(function (p) {
+        return {
+          id: p.id,
+          name: displayName(p),
+          hasNotes: notesOf(p).length > 0,
+          firstMention: typeof p.firstMention === 'string' && p.firstMention.trim() ? p.firstMention : null
+        };
+      })
+    };
+  }
+
+  function renderSection() {
+    var cat = state.section;
+    if (cat === 'people') return;
+    var m = sectionModel(cat, (state.index && state.index.lists[cat]) || []);
+    els.sectionPane.replaceChildren(
+      el('div', { class: 'section-head' }, [
+        el('h2', { id: 'section-heading', text: m.heading }),
+        el('p', { class: m.rows.length ? 'section-count' : 'section-count section-empty', text: m.count })
+      ]),
+      m.rows.length ? el('ul', { class: 'results section-list' }, m.rows.map(function (r) {
+        return el('li', null, [el('button', {
+          type: 'button',
+          'data-id': r.id,
+          onclick: function () { select(r.id); }
+        }, [
+          el('div', { class: 'r-name' }, [r.name].concat(r.hasNotes ? [' ', el('span', { class: 'r-info', title: 'Has AI-gathered notes' }, [infoIcon()])] : [])),
+          r.firstMention ? el('div', { class: 'r-meta', text: 'First mention: ' + r.firstMention }) : null
+        ])]);
+      })) : null
+    );
+    markCurrentResult();
+  }
+
+  /** Swaps the main view only: the selection and detail panel are left alone,
+   *  and the tree's scroll position survives the round trip. */
+  function setSection(cat) {
+    if (cat !== 'people' && cat !== 'places' && cat !== 'things') return;
+    if (state.section === 'people' && cat !== 'people') {
+      state.treeScroll = { left: els.viewport.scrollLeft, top: els.viewport.scrollTop };
+    }
+    state.section = cat;
+    els.sectionTabs.forEach(function (b) {
+      var on = b.getAttribute('data-section') === cat;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('active', on);
+    });
+    var people = cat === 'people';
+    els.resultsPane.hidden = !people;
+    els.treePane.hidden = !people;
+    els.sectionPane.hidden = people;
+    if (people && state.treeScroll) {
+      els.viewport.scrollLeft = state.treeScroll.left;
+      els.viewport.scrollTop = state.treeScroll.top;
+    }
+    renderSection();
+  }
+
+  els.treePane.parentNode.insertBefore(els.sectionPane, els.treePane);
+  els.sectionTabs.forEach(function (b) {
+    if (b.getAttribute('data-section') === state.section) b.classList.add('active');
+    b.addEventListener('click', function () { setSection(b.getAttribute('data-section')); });
   });
 
   load();

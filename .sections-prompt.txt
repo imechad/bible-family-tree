@@ -1,0 +1,33 @@
+Feature: SECTION TABS for the noun categories (People / Places / Things). MINIMAL diffs.
+
+## What already exists (anchors verified)
+- public/index.html lines 20-27: top banner has `#filters-btn` and `#bible-btn` (class `btn filters-btn`).
+- public/app.js: `state` object; `categoryOf(id)` (line 217); `select(id, opts)` (line 662) selects ANY noun and opens the right detail panel; `renderDetail(id)` (line 804) renders people (family fields) and places/things (category + first mention + notes, lines 786-802); `F.CATEGORY_LABEL` maps category → label; the main tree renders into the "Family tree" region (`els` registry has its element); search results list rows are built around line 2009 (row pattern to reuse: name, category/gen chips, notes indicator).
+- data/nouns.json: `{"people":[adam],"places":[],"things":[]}` — places and things are EMPTY right now. DO NOT touch this file.
+- The tree region element is referenced in the `els` registry (grep `els = {` and the tree region id from index.html).
+- tests/data.test.js: 62/62 baseline; server smoke test asserts served HTML strings and cache-bust versions (currently `?v=14`; grep `cache-busted`).
+
+## The change
+1. index.html: add three section tab buttons to the banner, next to Filters/Bible: **People**, **Places**, **Things** — ids `section-people`, `section-places`, `section-things`, class `btn section-tab`, `aria-pressed` reflecting the active tab (People active by default). Order in the bar: section tabs first, then Filters, then Bible.
+2. app.js:
+   - `state.section = 'people'` (default). Clicking a tab sets it, updates `aria-pressed`/active styling on all three tabs, and swaps the MAIN view.
+   - **People section** = exactly the current view (family tree + search results). Unchanged behavior.
+   - **Places / Things sections** = a list view in place of the tree: a heading ("Places" / "Things"), a count line ("N places" / "No places documented yet." when the array is empty — same tone as the old "No people yet" states), and one row per item: display name, "has notes" indicator, first-mention ref if recorded. Tapping a row calls the existing `select(id)` so the detail panel opens exactly as it does from the reader.
+   - The rows reuse the existing results-row markup/classes where possible; new classes go in styles.css following the existing dark-theme patterns (touch targets ≥40px, ≥16px font).
+   - Switching sections does NOT clear a selection or close the detail panel; it only swaps the main view. Switching back to People restores the tree exactly as it was (no re-fetch needed — the data is already in memory).
+   - Keep all existing behavior intact: reader links, deep links `#person=`/`#noun=`, editor, filters (Filters stays a People-tool; it should not error when the Places section is showing — simplest: opening Filters while not on People is fine, filters apply to people as before).
+3. styles.css: active-tab styling (gold like the existing accent), inactive tabs dimmer, list rows for the sections, empty-state text style. Append at the end.
+4. index.html: bump `family.js`/`app.js` to `?v=15` and `styles.css` to `?v=15` (it changes this time). Update the cache-bust test assertion.
+5. tests/data.test.js: add light coverage — served HTML contains the three section buttons; the section list builder (if it is a pure function, test directly; otherwise assert via the page) renders an empty-state line for an empty category and one row per item for a populated one. Keep all existing tests passing. Report the final count.
+6. NO other files. data/nouns.json untouched. No git commands. ASCII only.
+
+## Safety
+- Backup first: `mkdir -p /tmp/preedit-tabs && cp public/app.js public/styles.css public/index.html tests/data.test.js /tmp/preedit-tabs/`
+- Parse-check after each edit (node --check for tests; vm.Script for browser files).
+- app.js must grow. Nothing existing may shrink or be deleted.
+
+## Verify (run all, report)
+1. `node tests/data.test.js` → all pass, exact count.
+2. `grep -c "section-tab" public/index.html public/app.js` → report.
+3. `grep -c "v=15" public/index.html` → at least 3.
+When done print: files changed with line deltas, final test count, and anything you had to decide beyond this spec.

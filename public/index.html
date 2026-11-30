@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11141a">
   <title>Bible Noun Explorer</title>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <div class="mock-banner" role="note">
@@ -17,6 +17,9 @@
   <header class="topbar">
     <h1>Bible Noun Explorer</h1>
     <div class="controls" role="search">
+      <button id="section-people" class="btn section-tab" type="button" data-section="people" aria-pressed="true">People</button>
+      <button id="section-places" class="btn section-tab" type="button" data-section="places" aria-pressed="false">Places</button>
+      <button id="section-things" class="btn section-tab" type="button" data-section="things" aria-pressed="false">Things</button>
 <button id="filters-btn" class="btn filters-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filter-panel">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         <span>Filters</span><span id="filters-badge" class="filters-badge" hidden></span>
@@ -115,7 +118,7 @@
     </aside>
   </main>
 
-  <script src="family.js?v=14"></script>
-  <script src="app.js?v=14"></script>
+  <script src="family.js?v=15"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
