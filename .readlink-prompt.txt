@@ -1,0 +1,33 @@
+Surgical change: every verse link in the Bible Family Tree Explorer must open the app's BUILT-IN Bible reader instead of BibleGateway. MINIMAL diffs only; no restructures.
+
+## What already exists (anchors verified)
+- public/family.js line 44-47: `function bibleUrl(ref) { return 'https://www.biblegateway.com/passage/?search=' + encodeURIComponent(ref.trim()) + '&version=KJV'; }` — used by the note-views builder to fill `views[n].refs[r].url`.
+- public/app.js lines 108-118: `function refLink(ref, label)` builds an external anchor: `href: F.bibleUrl(ref), target: '_blank', rel: 'noopener noreferrer', title: 'Open ' + ref + ' (KJV) on BibleGateway', text: (label || ref) + ' ↗'`.
+- public/app.js lines 1875-1896: `firstMentionLinks(p)` renders TWO links — `refLink(p.firstMention)` (external) plus an in-app "Read here" anchor whose pattern is: `href: readHash(key)`, `onclick: function (e) { e.preventDefault(); openReader(F.parseRef(key)); }`, where `readHash(ref)` (line 1708) builds `'#read=' + encodeURIComponent(ref).replace(/%20/g, '+').replace(/%3A/gi, ':')`.
+- refLink call sites: line 808 (note commentary ref segments), line 818 (quote cites, label = `q.ref + ' (KJV)'`), line 822 (sources list), line 1879 (first mention).
+- public/index.html lines 118-119: `<script src="family.js?v=11">` / `<script src="app.js?v=11">`.
+- tests/data.test.js line 492: asserts `views[1].refs[1].url` equals the biblegateway URL for Genesis 8:22; line ~512: asserts a ref view url equals the biblegateway URL for Genesis 4:25. There is also a cache-bust test asserting `family.js?v=11` / `app.js?v=11` (grep for `cache-busted` to find it).
+- F.parseRef, F.verseKey, F.formatRef exist in family.js. PROBE their behavior first (node -e with require('./public/family.js')) to learn what parseRef/verseKey return for a RANGE ref like "Genesis 2:16-17" and for a whole-chapter ref like "Psalm 23", and what openReader accepts (it is called today with F.parseRef(key) of a single verse).
+
+## The change
+1. family.js `bibleUrl(ref)`: replace the BibleGateway URL with the in-app reader hash in the SAME format the app already uses — `'#read=' + encodeURIComponent(ref.trim()).replace(/%20/g, '+').replace(/%3A/gi, ':')` (identical encoding to readHash). Keep the function name. This makes note-view `url` fields reader hashes; update the two test assertions (492, ~512) to expect e.g. `'#read=Genesis+8:22'`.
+2. app.js `refLink(ref, label)`: convert to the in-app pattern copied from the existing "Read here" link:
+   - Derive a single-verse (or chapter) open target from `ref` using F.parseRef / F.verseKey — for a range like "Genesis 2:16-17" open its FIRST verse; for a chapter ref open the chapter (mirror whatever readHash/openReader already accept — probe first, see above).
+   - Anchor attrs: `href: readHash(target)`, `onclick: function (e) { e.preventDefault(); openReader(parsed); }` (same comment intent as Read here: preventDefault because the hash may already match), `title: 'Read ' + ref + ' (KJV) here'`, `text: (label || ref)` — DROP the `' ↗'` arrow suffix (it meant external) and DROP `target`/`rel` (no new tab — the reader opens in this page).
+   - readHash currently lives at line 1708, AFTER refLink (108) — function declarations hoist, so calling it is fine; do not move it.
+3. app.js `firstMentionLinks(p)`: the row must now be ONE link (the in-app refLink already opens the reader) — render just `refLink(p.firstMention)` and delete the now-redundant separate "Read here" anchor. Keep the "Not recorded" fallback.
+4. index.html: bump both script versions `?v=11` → `?v=12` (styles.css untouched, leave it). Update the cache-bust test assertion to v=12.
+5. NO other files. Do not touch data/people.json, README.md, styles.css, public/kjv. No git commands.
+
+## Safety
+- Backup first: `mkdir -p .preedit-backup2 && cp public/family.js public/app.js public/index.html tests/data.test.js .preedit-backup2/`
+- After each file: `node --check` the tests file; for public/*.js do `cp FILE /tmp/x.mjs && node --check /tmp/x.mjs`.
+- app.js and family.js must not shrink.
+- ASCII only.
+
+## Verify (run all, report)
+1. `node tests/data.test.js` → 57/57.
+2. `grep -rn "biblegateway" public/ tests/` → zero hits.
+3. `grep -c "readHash" public/app.js` → at least 3 (refLink, Read here's old site is deleted, firstMentionLinks region — report actual).
+4. Quick node probe of the new url builder: `node -e 'const F=require("./public/family.js"); console.log(F.bibleUrl("Genesis 2:16-17"), "|", F.bibleUrl("Genesis 2:19"))'` → report output.
+When done, print: files changed with line deltas, test count, and probe outputs.

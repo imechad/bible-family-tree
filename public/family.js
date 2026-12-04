@@ -13,6 +13,11 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // data/nouns.json categories, in file order. People are the only category
+  // with relationship fields; places and things carry id, name and notes.
+  var NOUN_CATEGORIES = ['people', 'places', 'things'];
+  var CATEGORY_LABEL = { people: 'Person', places: 'Place', things: 'Thing' };
+
   // All 66 Protestant canon book names as BibleGateway accepts them. Kept
   // here so ref validation (tests) and inline ref linking (UI) agree on what
   // counts as a real reference.
@@ -41,9 +46,9 @@
     return typeof ref === 'string' && REF_EXACT.test(ref.trim());
   }
 
+  /** In-app reader hash, same encoding as app.js readHash: "#read=Genesis+2:19". */
   function bibleUrl(ref) {
-    return 'https://www.biblegateway.com/passage/?search=' +
-      encodeURIComponent(ref.trim()) + '&version=KJV';
+    return '#read=' + encodeURIComponent(ref.trim()).replace(/%20/g, '+').replace(/%3A/gi, ':');
   }
 
   /**
@@ -243,7 +248,11 @@
       }
       if (!hit) { i = j; continue; }
       var person = resolveName(hit.key, index, verseRef, overrides);
-      if (person) out.push({ start: i, end: hit.end, text: verseText.slice(i, hit.end), person: person });
+      // `person` is the matched noun (any category); `category` says which.
+      if (person) {
+        out.push({ start: i, end: hit.end, text: verseText.slice(i, hit.end), person: person,
+          category: (index.categoryOf && index.categoryOf.get(person.id)) || 'people' });
+      }
       i = hit.end;
     }
     return out;
@@ -268,13 +277,14 @@
         problems.push(where + ' must map display names to person ids');
         return;
       }
+      var all = index.nouns || index.byId;
       Object.keys(entry).forEach(function (name) {
         var id = entry[name];
-        if (typeof id !== 'string' || !index.byId.has(id)) {
+        if (typeof id !== 'string' || !all.has(id)) {
           problems.push(where + ' "' + name + '" points to unknown id "' + id + '"');
           return;
         }
-        var p = index.byId.get(id);
+        var p = all.get(id);
         if (typeof p.name !== 'string' || p.name.trim().toLowerCase() !== name.trim().toLowerCase()) {
           problems.push(where + ' "' + name + '" points to "' + id + '", whose name is "' + p.name + '"');
         }
@@ -293,19 +303,51 @@
    * Never throws on bad data: problems are collected so the UI can show a
    * warning and the tests can fail with a precise message.
    */
-  function buildIndex(people) {
+  /**
+   * `input` is the data/nouns.json object { people: [], places: [], things: [] }.
+   * A bare array is still accepted and read as the people list (test fixtures).
+   * People are the only category with relationships, so byId / childrenOf /
+   * siblingsOf / spousesOf (and so the tree, filters and search) cover people
+   * only. `nouns` (id -> record) and `categoryOf` (id -> category) cover every
+   * category, and byName (the reader's lookup) holds every noun's name.
+   * Ids are unique across ALL categories.
+   */
+  function buildIndex(input) {
     var problems = [];
     var byId = new Map();
     var childrenOf = new Map();
-    var list = Array.isArray(people) ? people : [];
-    if (!Array.isArray(people)) problems.push('people.json must contain a JSON array');
+    var nouns = new Map();
+    var categoryOf = new Map();
+    var lists = { people: [], places: [], things: [] };
+    var source = {};
+    if (Array.isArray(input)) {
+      source.people = input;
+    } else if (input && typeof input === 'object') {
+      Object.keys(input).forEach(function (k) {
+        if (NOUN_CATEGORIES.indexOf(k) === -1) problems.push('nouns.json has unknown category "' + k + '" (use ' + NOUN_CATEGORIES.join(', ') + ')');
+      });
+      NOUN_CATEGORIES.forEach(function (cat) {
+        if (!Array.isArray(input[cat])) problems.push('nouns.json "' + cat + '" must be a JSON array (use [] for none)');
+        else source[cat] = input[cat];
+      });
+    } else {
+      problems.push('nouns.json must be a JSON object: { "people": [], "places": [], "things": [] }');
+    }
 
-    list.forEach(function (p, i) {
-      if (!p || typeof p !== 'object') { problems.push('Entry #' + i + ' is not an object'); return; }
-      if (typeof p.id !== 'string' || !p.id) { problems.push('Entry #' + i + ' has no string id'); return; }
-      if (byId.has(p.id)) { problems.push('Duplicate id "' + p.id + '"'); return; }
-      byId.set(p.id, p);
-      childrenOf.set(p.id, []);
+    NOUN_CATEGORIES.forEach(function (cat) {
+      var prefix = cat === 'people' ? '' : cat + ' ';
+      (source[cat] || []).forEach(function (p, i) {
+        var entry = prefix ? prefix + 'entry #' + i : 'Entry #' + i;
+        if (!p || typeof p !== 'object') { problems.push(entry + ' is not an object'); return; }
+        if (typeof p.id !== 'string' || !p.id) { problems.push(entry + ' has no string id'); return; }
+        if (nouns.has(p.id)) { problems.push('Duplicate id "' + p.id + '"'); return; }
+        nouns.set(p.id, p);
+        categoryOf.set(p.id, cat);
+        lists[cat].push(p);
+        if (cat !== 'people') return;
+        byId.set(p.id, p);
+        childrenOf.set(p.id, []);
+      });
     });
 
     byId.forEach(function (p) {
@@ -373,16 +415,21 @@
     // Lowercased display name -> array of EVERY person with that name, first
     // to last in data order. Same-named people are distinct individuals (all
     // links are by id), so none of them may be dropped from the lookup.
+    // Every category is in it, so the reader links places and things too.
     var byName = new Map();
-    byId.forEach(function (p) {
+    nouns.forEach(function (p) {
       // Synthetic test fixtures may lack a name — skip them.
-      if (typeof p.name !== 'string' || !p.name) return;
+      // Empty/whitespace names ("Nameless") must never be matchable either.
+      if (typeof p.name !== 'string' || !p.name.trim()) return;
       var key = p.name.toLowerCase();
       var list = byName.get(key);
       if (list) list.push(p);
       else byName.set(key, [p]);
     });
-    return { byId: byId, byName: byName, childrenOf: childrenOf, siblingsOf: siblingsOf, spousesOf: spousesOf, problems: problems };
+    return {
+      byId: byId, byName: byName, childrenOf: childrenOf, siblingsOf: siblingsOf, spousesOf: spousesOf,
+      nouns: nouns, categoryOf: categoryOf, lists: lists, problems: problems
+    };
   }
 
   function isPositiveInt(n) {
@@ -410,7 +457,7 @@
     var problems = index.problems.slice();
     index.byId.forEach(function (p) {
       var who = '"' + p.id + '"';
-      if (typeof p.name !== 'string' || !p.name.trim()) problems.push(who + ' has no name');
+      if (typeof p.name !== 'string') problems.push(who + ' name must be a string (empty is allowed)');
       if (p.gender !== 'male' && p.gender !== 'female' && p.gender !== 'unknown') problems.push(who + ' gender must be "male", "female", or "unknown"');
       if (!isValidGeneration(p.generation)) problems.push(who + ' generation must be a positive integer or "unknown"');
       if (p.age !== null && p.age !== undefined && p.age !== "unknown" && !(typeof p.age === 'number' && isFinite(p.age) && p.age >= 0)) {
@@ -480,8 +527,27 @@
       // having children — "none" describes THIS person's parents, not their kids.
       // No validation rule is needed here; the marker simply never resolves to
       // a person id during index building.
-      if (!Array.isArray(p.notes)) { problems.push(who + ' notes must be an array'); return; }
-      p.notes.forEach(function (n, i) {
+      checkNotes(who, p.notes, problems);
+    });
+    // Places and things: id (checked by buildIndex), a string name, an
+    // optional single-verse firstMention, and notes under the same rules.
+    index.nouns.forEach(function (p) {
+      var cat = index.categoryOf.get(p.id);
+      if (cat === 'people') return;
+      var who = cat + ' "' + p.id + '"';
+      if (typeof p.name !== 'string') problems.push(who + ' name must be a string (empty is allowed)');
+      if (p.firstMention !== undefined) {
+        var fm = firstMentionProblem(p.firstMention);
+        if (fm) problems.push(who + ' ' + fm);
+      }
+      if (p.notes !== undefined) checkNotes(who, p.notes, problems);
+    });
+    return problems;
+  }
+
+  function checkNotes(who, notes, problems) {
+      if (!Array.isArray(notes)) { problems.push(who + ' notes must be an array'); return; }
+      notes.forEach(function (n, i) {
         var where = who + ' note #' + (i + 1);
         if (!n || typeof n.text !== 'string' || !n.text.trim()) problems.push(where + ' has no text');
         if (!n || !Array.isArray(n.refs) || n.refs.length === 0) {
@@ -500,8 +566,6 @@
           if (!q || n.refs.indexOf(q.ref) === -1) problems.push(where + ' quotes "' + (q && q.ref) + '" which is not in its refs');
         });
       });
-    });
-    return problems;
   }
 
   // ------------------------------------------------------------ unions
@@ -856,7 +920,11 @@
 
   function matchName(person, value) {
     var q = queryOf(value);
-    return !q || containsQuery(personName(person), q);
+    if (!q) return true;
+    var raw = person && typeof person.name === 'string' ? person.name : '';
+    // Display name: an empty/whitespace name shows as "Nameless".
+    var shown = raw.trim() ? raw : 'Nameless';
+    return containsQuery(raw, q) || containsQuery(shown, q) || containsQuery(personName(person), q);
   }
 
   function matchGeneration(person, operator, value, value2) {
@@ -1037,6 +1105,8 @@
 
   return {
     BOOKS: BOOKS,
+    NOUN_CATEGORIES: NOUN_CATEGORIES,
+    CATEGORY_LABEL: CATEGORY_LABEL,
     isValidRef: isValidRef,
     parseRef: parseRef,
     formatRef: formatRef,

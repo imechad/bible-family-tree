@@ -1,0 +1,37 @@
+Feature: allow an EMPTY name field on a person. Wherever the name would display, show "Nameless" instead. MINIMAL diffs; no restructures.
+
+## What already exists (anchors verified)
+- public/app.js line 102: `function displayName(p) { return p.name && String(p.name).trim() ? p.name : p.id; }` — currently falls back to the person's ID. Used everywhere names display: tree cards (line 512), person links (721), detail heading (796), search results, "with <other>" tags, etc.
+- public/family.js line 413 (inside validate): `if (typeof p.name !== 'string' || !p.name.trim()) problems.push(who + ' has no name');` — empty names are rejected today.
+- public/family.js lines 376-384 (buildIndex): `byName` Map keyed per person (lowercased name → array of people). The Bible reader's name-highlighting resolves ONLY through byName (lines 163, 187, 211), so an empty name must never enter that Map (an empty-string match would match everywhere).
+- The v1.9.0 edit mode in app.js: the edit form has a Name text input bound to the person's raw name (grep the edit-form builder for the name field). After save it re-renders through displayName.
+- The name filter ("contains" box) in family.js's filter logic matches a person's raw name — grep for the name-row matcher in filterByRows.
+- tests/data.test.js: line 48 asserts every person in the live data file has a non-empty name; line 202 is a validate() unit test whose expected problem strings include `'"g" has no name'`; a cache-bust test asserts `family.js?v=12` / `app.js?v=12` (grep `cache-busted`).
+- public/index.html lines 118-119: script tags currently `?v=12`.
+
+## The change
+1. family.js validate (line 413): accept an empty or whitespace-only name — still require `typeof p.name === 'string'` (a number/null/missing name is still a problem: keep pushing for those, e.g. `who + ' name must be a string (empty is allowed)'`). Empty string and whitespace-only are now VALID.
+2. app.js displayName (line 102): empty/whitespace name → display `Nameless` (capital N — it is a card label). Named people are unaffected.
+3. family.js buildIndex: do NOT put people with empty/whitespace names into byName at all — an empty name must never be matchable in the reader or mentions. (byId and the relationship maps keep them, obviously.)
+4. family.js name filter: the Name "contains" row matches a person's raw name OR their display name (case-insensitive), so searching "nameless" finds the unnamed people.
+5. app.js edit form, Name input: bind the RAW name (empty box when nameless — do NOT prefill the display string). Add `placeholder: 'Nameless'` so the field shows what an empty name renders as.
+6. tests/data.test.js:
+   - Line 48: assert `typeof p.name === 'string'` only (empty allowed in live data).
+   - Line 202 battery: empty name must NO LONGER produce a problem; keep a non-string name (e.g. 5) producing the new problem message.
+   - Add unit coverage: displayName fallback → 'Nameless'; buildIndex excludes empty names from byName (reader resolve of '' matches nobody); the name filter finds a nameless person by "nameless" and a named person by their name; POST /api/people (the existing temp-DATA_FILE server-write test pattern) accepts a person whose name is "".
+   - Cache-bust assertion → v=13.
+7. public/index.html: bump both script tags `?v=12` → `?v=13` (styles.css untouched).
+8. NO other files. Do not touch data/people.json (the owner's data — it currently contains an intentional in-progress edit), README.md, styles.css, public/kjv. No git commands.
+
+## Safety
+- Backup first: `mkdir -p .preedit-backup3 && cp public/family.js public/app.js public/index.html tests/data.test.js .preedit-backup3/`
+- After each file: `node --check` the tests file; `node --input-type=module -e "new (require('vm').Script)(require('fs').readFileSync('public/app.js','utf8'))"` or any parse check you prefer for the browser files.
+- app.js and family.js must not shrink.
+- ASCII only.
+
+## Verify (run all, report)
+1. `node tests/data.test.js` → all pass; report the exact final count.
+2. `node -e` probe: require family.js, validate a person `{"id":"x","name":"","gender":"male","generation":1,"age":"unknown","mom":"none","dad":"none","spouses":[],"firstMention":"Genesis 2:19","notes":[]}` → expect zero problems; and buildIndex of `[{id:'x',name:''},{id:'y',name:'Adam'}]` → byName has exactly 1 key ('adam').
+3. `grep -c "Nameless" public/app.js` → at least 1.
+4. `git status --short data/people.json` → empty (untouched).
+When done, print: files changed with line deltas, final test count, probe outputs.
