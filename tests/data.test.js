@@ -1239,8 +1239,16 @@ test('server boots, serves the page, and /api/nouns returns the whole nouns obje
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=15') && page.body.includes('app.js?v=15'), 'both scripts cache-busted at v=15');
-  assert(page.body.includes('styles.css?v=15'), 'stylesheet cache-busted at v=15');
+  assert(page.body.includes('family.js?v=16') && page.body.includes('app.js?v=16'), 'both scripts cache-busted at v=16');
+  assert(page.body.includes('styles.css?v=16'), 'stylesheet cache-busted at v=16');
+  {
+    // Map Through Time: Places entry + overlay wiring, and the staged sub-app is served.
+    const js = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+    assert(js.includes('MAP THROUGH TIME') && js.includes("'timemap/index.html?v=1'"), 'Places entry opens the timemap overlay');
+    const sub = await get(port, '/timemap/index.html');
+    assert.strictEqual(sub.status, 200, 'timemap sub-app page is served');
+    assert(sub.body.includes('timemap.js?v=1'), 'timemap page cache-busts its own script at v=1');
+  }
   // Section tabs: People / Places / Things, in that order before Filters, People pressed by default.
   const tabAt = (id) => page.body.indexOf(`id="${id}"`);
   for (const id of ['section-people', 'section-places', 'section-things']) {

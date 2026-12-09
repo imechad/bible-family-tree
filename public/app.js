@@ -2106,6 +2106,55 @@
     };
   }
 
+  /** Fullscreen "Map Through Time" overlay (iframe of the timemap sub-app).
+   *  Opened from the Places banner; closing only removes the overlay, so the
+   *  underlying view (section, list, scroll) is exactly as it was. */
+  var timemapOverlay = null;
+  function closeTimemap() {
+    if (!timemapOverlay) return;
+    var o = timemapOverlay; timemapOverlay = null;
+    document.removeEventListener('keydown', o.onKey);
+    window.removeEventListener('message', o.onMsg);
+    o.node.remove();
+    if (o.opener && o.opener.isConnected) o.opener.focus();
+  }
+  function openTimemap(opener) {
+    if (timemapOverlay) return;
+    var closeBtn = el('button', { type: 'button', class: 'btn timemap-close', 'aria-label': 'Close map', onclick: closeTimemap }, ['Close']);
+    var node = el('div', { class: 'timemap-overlay', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map Through Time' }, [
+      el('iframe', { class: 'timemap-frame', src: 'timemap/index.html?v=1', title: 'Map Through Time', onload: function (ev) { ev.target.contentWindow.focus(); } }),
+      closeBtn
+    ]);
+    timemapOverlay = {
+      node: node, opener: opener,
+      onKey: function (ev) { if (ev.key === 'Escape') closeTimemap(); },
+      onMsg: function (ev) { if (ev.origin === location.origin && ev.data === 'timemap:close') closeTimemap(); }
+    };
+    document.addEventListener('keydown', timemapOverlay.onKey);
+    window.addEventListener('message', timemapOverlay.onMsg);
+    document.body.appendChild(node);
+    closeBtn.focus();
+  }
+
+  function timemapBanner() {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '28'); svg.setAttribute('height', '28');
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.6');
+    svg.setAttribute('aria-hidden', 'true');
+    ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z', 'M3 12h18', 'M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z'].forEach(function (d) {
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); svg.appendChild(p);
+    });
+    var b = el('button', { type: 'button', class: 'timemap-entry', id: 'timemap-open' }, [
+      svg,
+      el('span', { class: 'timemap-entry-text' }, [
+        el('span', { class: 'timemap-entry-label', text: 'MAP THROUGH TIME' }),
+        el('span', { class: 'timemap-entry-sub', text: 'Historical maps of the world, 2300 BCE to today.' })
+      ])
+    ]);
+    b.addEventListener('click', function () { openTimemap(b); });
+    return b;
+  }
+
   function renderSection() {
     var cat = state.section;
     if (cat === 'people') return;
@@ -2115,6 +2164,7 @@
         el('h2', { id: 'section-heading', text: m.heading }),
         el('p', { class: m.rows.length ? 'section-count' : 'section-count section-empty', text: m.count })
       ]),
+      cat === 'places' ? timemapBanner() : null,
       m.rows.length ? el('ul', { class: 'results section-list' }, m.rows.map(function (r) {
         return el('li', null, [el('button', {
           type: 'button',

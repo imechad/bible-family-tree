@@ -693,3 +693,19 @@ select.ef-input {
   .section-pane { padding: 12px 14px; }
   .section-tab { padding: 6px 12px; }
 }
+
+/* ---------- Map Through Time entry + fullscreen overlay ---------- */
+.timemap-entry {
+  display: flex; align-items: center; gap: 14px; width: 100%; max-width: 640px;
+  margin: 4px 0 14px; padding: 12px 16px; text-align: left; cursor: pointer;
+  color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+}
+.timemap-entry:hover { border-color: var(--accent); }
+.timemap-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.timemap-entry svg { flex: none; color: var(--accent); }
+.timemap-entry-text { display: flex; flex-direction: column; gap: 2px; }
+.timemap-entry-label { font-weight: 700; letter-spacing: .06em; font-size: 1rem; }
+.timemap-entry-sub { color: var(--muted); font-size: .95rem; }
+.timemap-overlay { position: fixed; inset: 0; z-index: 1000; background: #e7dcc4; }
+.timemap-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.timemap-close { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1; min-height: 40px; padding: 6px 18px; background: var(--panel); color: var(--text); border: 1px solid var(--border); }
