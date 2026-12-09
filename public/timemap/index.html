@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Map Through Time</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css?v=1">
+<link rel="stylesheet" href="timemap.css?v=1">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div id="map"></div>
+<header id="head"><h1 id="appTitle">Map Through Time</h1><p id="appSub"></p></header>
+<div id="badges"></div>
+<aside id="cards" hidden></aside>
+<footer id="bar">
+  <div id="info">
+    <div id="yearRow"><span id="year"></span><span id="cov" title="Share of the world mapped"></span></div>
+    <div id="etitle"></div>
+    <div id="edesc"></div>
+  </div>
+  <div id="controls">
+    <button id="play" aria-label="Play">▶</button>
+    <div id="track" tabindex="0" role="slider" aria-label="Era"><div id="rail"></div><div id="fill"></div><div id="stops"></div><div id="thumb"></div></div>
+    <button id="srcBtn">Sources</button>
+  </div>
+</footer>
+<div id="modal" hidden><div id="modalBox"><button id="modalClose" aria-label="Close">×</button><h2>Sources &amp; licenses</h2><div id="modalBody"></div></div></div>
+<script src="vendor/maplibre-gl.js?v=1"></script>
+<script src="timemap.js?v=1"></script>
+</body>
+</html>

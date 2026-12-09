@@ -1,0 +1,41 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Georgia,'Times New Roman',serif;color:#3b2f1e;background:#e7dcc4;overflow:hidden}
+#map{position:absolute;inset:0}
+.maplibregl-canvas{outline:none}
+#head{position:absolute;top:12px;left:16px;pointer-events:none;text-shadow:0 0 6px #e7dcc4,0 0 3px #e7dcc4}
+#head h1{margin:0;font-size:22px;letter-spacing:.04em}
+#head p{margin:2px 0 0;font-size:12px;font-style:italic;opacity:.8}
+#badges{position:absolute;top:64px;left:16px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.badge{background:rgba(59,47,30,.85);color:#f2e8d0;font-size:11px;padding:3px 8px;border-radius:10px;max-width:300px}
+.badge.approx::before{content:"≈ ";}
+#cards{position:absolute;top:12px;right:12px;width:250px;max-height:calc(100% - 200px);overflow:auto;background:rgba(240,230,207,.95);border:1px solid #a8946c;border-radius:6px;padding:10px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#cards[hidden]{display:none}
+.card img{width:100%;border-radius:3px;display:block;border:1px solid #a8946c;background:#d8ccb0}
+.card{margin-bottom:12px}.card:last-child{margin-bottom:0}
+.card h3{margin:6px 0 0;font-size:15px}.card .d{font-size:12px;font-style:italic}.card .c{font-size:11px;opacity:.75;margin-top:2px}
+#bar{position:absolute;left:0;right:0;bottom:0;background:rgba(240,230,207,.96);border-top:1px solid #a8946c;padding:10px 20px 14px;display:flex;flex-direction:column;gap:8px}
+#info{min-height:78px}
+#yearRow{display:flex;align-items:baseline;gap:12px}
+#year{font-size:26px;font-weight:bold}
+#cov{font-size:12px;background:#5a4630;color:#f2e8d0;padding:2px 8px;border-radius:10px}
+#etitle{font-size:16px;font-weight:bold;margin-top:2px}
+#edesc{font-size:13px;line-height:1.35;max-width:900px}
+#controls{display:flex;align-items:center;gap:16px}
+button{font:inherit;background:#5a4630;color:#f2e8d0;border:0;border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{background:#3b2f1e}
+#play{width:40px}
+#track{position:relative;flex:1;height:36px;cursor:pointer;touch-action:none;margin:0 10px}
+#rail{position:absolute;left:0;right:0;top:17px;height:3px;background:#a8946c;border-radius:2px}
+#fill{position:absolute;left:0;top:17px;height:3px;background:#5a4630}
+.stop{position:absolute;top:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#e7dcc4;border:2px solid #5a4630}
+.stop.on{background:#5a4630}
+#thumb{position:absolute;top:7px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#b0452c;border:3px solid #f2e8d0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#thumb.drag{transition:none}#thumb:not(.drag),#fill:not(.drag){transition:left .25s,width .25s}
+#modal{position:absolute;inset:0;background:rgba(40,30,15,.55);display:flex;align-items:center;justify-content:center;z-index:10}
+#modal[hidden]{display:none}
+#modalBox{position:relative;background:#f0e6cf;width:min(720px,92vw);max-height:84vh;overflow:auto;padding:20px 24px;border-radius:8px}
+#modalBox h2{margin-top:0}
+#modalClose{position:absolute;top:8px;right:10px;padding:2px 10px;font-size:20px}
+#modalBody h3{margin:14px 0 4px;font-size:14px;border-bottom:1px solid #a8946c}
+#modalBody p{margin:3px 0;font-size:13px}
+.maplibregl-ctrl-attrib{display:none}

@@ -1,0 +1,349 @@
+{
+  "meta": {
+    "title": "Map Through Time",
+    "subtitle": "The world as mapped by history — scholar-accepted maps only",
+    "floorYear": -2300,
+    "note": "No genuine map predates ~2100 BCE (Ga-Sur tablet). All sources verified on Wikimedia Commons.",
+    "ghostLayer": {
+      "type": "geojson",
+      "src": "assets/world.geojson",
+      "landFill": "rgba(88, 68, 44, 0.10)",
+      "coastLine": "rgba(88, 68, 44, 0.28)"
+    }
+  },
+  "eras": [
+    {
+      "year": -2300,
+      "title": "Before maps",
+      "desc": "No genuine map survives from before ~2300 BCE. Recorded history itself is only beginning.",
+      "coveragePct": 0,
+      "layers": [],
+      "cards": []
+    },
+    {
+      "year": -2100,
+      "title": "Ga-Sur land map",
+      "desc": "Oldest map accepted by most scholars: a cadastral clay tablet showing an estate region near Kirkuk, Mesopotamia — fields, a river, mountains. Regional only, no world view exists.",
+      "coveragePct": 0.1,
+      "layers": [],
+      "cards": [
+        {
+          "img": "timemap/cards/gasur.jpg",
+          "name": "Ga-Sur tablet",
+          "date": "~2100 BCE",
+          "credit": "BnF interpretation drawing (CD-001a)",
+          "license": "CC BY-SA 3.0"
+        }
+      ]
+    },
+    {
+      "year": -1500,
+      "title": "Nippur city map",
+      "desc": "Oldest known city map: Nippur on the Euphrates — canals, walls, gates, temples, drawn to scale in cuneiform.",
+      "coveragePct": 0.2,
+      "layers": [],
+      "cards": [
+        {
+          "img": "timemap/cards/nippur.jpg",
+          "name": "Nippur plan tablet",
+          "date": "~1500 BCE",
+          "credit": "Hilprecht excavation record, Penn Museum",
+          "license": "Public domain"
+        }
+      ]
+    },
+    {
+      "year": -600,
+      "title": "Babylonian world disk",
+      "desc": "The Imago Mundi: oldest surviving world map. A symbolic disk — Babylon at center, the Euphrates, surrounded by the 'bitter river' and legendary islands. Cosmology, not cartography.",
+      "coveragePct": 0.3,
+      "layers": [],
+      "cards": [
+        {
+          "img": "timemap/cards/sippar.jpg",
+          "name": "Imago Mundi",
+          "date": "~600 BCE",
+          "credit": "British Museum, object 92687 (from Sippar, Iraq)",
+          "license": "CC BY-SA 4.0"
+        }
+      ]
+    },
+    {
+      "year": 150,
+      "title": "Ptolemy's world",
+      "desc": "Claudius Ptolemy's Geographia: first coordinate-based world map (his originals lost; shown as the 1482 Ulm woodcut reconstruction). Europe, North Africa, the Middle East and India take recognizable shape — with wildly stretched distances.",
+      "coveragePct": 15,
+      "layers": [
+        {
+          "src": "timemap/assets/ptolemy_150.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -9.5,
+            "lonSpan": 120,
+            "latTop": 63,
+            "latBottom": -16.5
+          },
+          "crop": [
+            0.07,
+            0.055,
+            0.93,
+            0.9
+          ],
+          "opacity": 0.88,
+          "approximate": true,
+          "credit": "Ptolemy, Geographia — Ulm edition woodcut, 1482",
+          "license": "Public domain (Wikimedia Commons)"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1290,
+      "title": "Portolan revolution",
+      "desc": "The Carte Pisane (~1290): Mediterranean, Black Sea and Atlantic coasts drawn near modern accuracy from compass bearings and sailors' experience — the first genuinely realistic regional maps.",
+      "coveragePct": 4,
+      "layers": [
+        {
+          "src": "timemap/assets/pisane_1290.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -12,
+            "lonSpan": 54,
+            "latTop": 55,
+            "latBottom": 27
+          },
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            0.945
+          ],
+          "opacity": 0.92,
+          "approximate": true,
+          "credit": "Carte Pisane, ~1290 — Jomard reproduction; original BnF",
+          "license": "Public domain"
+        }
+      ],
+      "cards": [
+        {
+          "img": "timemap/cards/pisane_scan.jpg",
+          "name": "Carte Pisane (parchment scan)",
+          "date": "~1290",
+          "credit": "BnF scan btv1b52503226n",
+          "license": "Public domain"
+        }
+      ]
+    },
+    {
+      "year": 1375,
+      "title": "Catalan Atlas",
+      "desc": "Abraham Cresques' masterpiece for the King of France: accurate Atlantic-African coasts joined to Asia reaching China — half real trade geography, half Marco Polo legend.",
+      "coveragePct": 18,
+      "layers": [
+        {
+          "src": "timemap/assets/catalan_1375.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -25,
+            "lonSpan": 130,
+            "latTop": 62,
+            "latBottom": -32
+          },
+          "crop": [
+            0.004,
+            0.008,
+            0.996,
+            0.992
+          ],
+          "opacity": 0.9,
+          "approximate": true,
+          "credit": "Catalan Atlas, Abraham & Jafuda Cresques, 1375 — BnF",
+          "license": "Public domain"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1502,
+      "title": "Cantino planisphere",
+      "desc": "Smuggled out of Portugal to Italy: first map showing Brazil, real African and Indian coasts from the Age of Discovery voyages. The Pacific and East Asia remain blank guesses.",
+      "coveragePct": 25,
+      "layers": [
+        {
+          "src": "timemap/assets/cantino_1502.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -100,
+            "lonSpan": 260,
+            "latTop": 74,
+            "latBottom": -42
+          },
+          "crop": [
+            0.004,
+            0.006,
+            0.996,
+            0.994
+          ],
+          "opacity": 0.9,
+          "approximate": true,
+          "credit": "Cantino planisphere, 1502 — Biblioteca Estense, Modena",
+          "license": "Public domain"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1507,
+      "title": "'America' is named",
+      "desc": "Waldseemüller's Universalis Cosmographia — the first printed map to name America, fusing Ptolemy's old world with the new discoveries. A giant speculative Terra Australis still wraps the bottom.",
+      "coveragePct": 30,
+      "layers": [
+        {
+          "src": "timemap/assets/wald_1507.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -100,
+            "lonSpan": 240,
+            "latTop": 78,
+            "latBottom": -70
+          },
+          "crop": [
+            0.012,
+            0.05,
+            0.988,
+            0.995
+          ],
+          "opacity": 0.88,
+          "approximate": true,
+          "credit": "Martin Waldseemüller, Universalis Cosmographia, 1507 — Library of Congress",
+          "license": "Public domain"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1569,
+      "title": "Mercator's projection",
+      "desc": "Gerardus Mercator's 18-sheet world: the first true Mercator projection — straight rhumb lines for navigation. Coastlines are the best ever assembled; interiors and poles remain invention.",
+      "coveragePct": 45,
+      "layers": [
+        {
+          "src": "timemap/assets/mercator_1569.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -180,
+            "lonSpan": 360,
+            "latTop": 83,
+            "latBottom": -58
+          },
+          "crop": [
+            0.008,
+            0.008,
+            0.992,
+            0.992
+          ],
+          "opacity": 0.9,
+          "approximate": true,
+          "credit": "Gerardus Mercator world map, 1569 (composite scan)",
+          "license": "Public domain"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1710,
+      "title": "The longitude era",
+      "desc": "Herman Moll's three-sheet chart on Wright's (Mercator) projection, with compass-variation curves for ocean navigation. Pacific-centered, post-Dampier: Australia's shape is emerging, magnetic variation is being mapped.",
+      "coveragePct": 60,
+      "layers": [
+        {
+          "src": "timemap/assets/moll_1710.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -180,
+            "lonSpan": 360,
+            "latTop": 82,
+            "latBottom": -62
+          },
+          "crop": [
+            0.012,
+            0.015,
+            0.988,
+            0.985
+          ],
+          "mask": [
+            {
+              "shape": "circle",
+              "cx": 0.3,
+              "cy": 0.83,
+              "r": 0.105,
+              "note": "north-polar inset overprints the South Pacific — masked out"
+            }
+          ],
+          "opacity": 0.9,
+          "approximate": false,
+          "credit": "Herman Moll, A Correct Chart of the Terraqueous Globe, ~1710",
+          "license": "Public domain (Internet Archive via Commons)"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1799,
+      "title": "Post-Cook world",
+      "desc": "After Cook's voyages: Pacific island groups, Australia and New Zealand coasts are real. Longitude solved at sea (Harrison's chronometer, 1760s). Interiors of continents still blank.",
+      "coveragePct": 72,
+      "layers": [
+        {
+          "src": "timemap/assets/cruttwell_1799.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -180,
+            "lonSpan": 360,
+            "latTop": 80,
+            "latBottom": -60
+          },
+          "crop": [
+            0.01,
+            0.012,
+            0.99,
+            0.985
+          ],
+          "opacity": 0.9,
+          "approximate": false,
+          "credit": "Clement Cruttwell, Map of the World on Mercator's Projection, 1799",
+          "license": "Public domain (Geographicus)"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 1862,
+      "title": "Survey age",
+      "desc": "National surveys (the Great Trigonometrical Survey of India, ordnance surveys, railway-era mapping) fill continent interiors. The world map is nearly modern; polar regions remain.",
+      "coveragePct": 82,
+      "layers": [
+        {
+          "src": "timemap/assets/johnson_1862.jpg",
+          "cornersFrom": {
+            "leftEdgeLon": -180,
+            "lonSpan": 360,
+            "latTop": 82,
+            "latBottom": -62
+          },
+          "crop": [
+            0.008,
+            0.01,
+            0.992,
+            0.988
+          ],
+          "opacity": 0.9,
+          "approximate": false,
+          "credit": "Johnson's Map of the World on Mercator's Projection, 1862",
+          "license": "Public domain (Geographicus)"
+        }
+      ],
+      "cards": []
+    },
+    {
+      "year": 2026,
+      "title": "Satellite age",
+      "desc": "Aerial photography (from WWI onward) then satellites complete the picture. Every coastline, every interior, both poles — the map is finished.",
+      "coveragePct": 100,
+      "layers": [],
+      "cards": []
+    }
+  ]
+}
