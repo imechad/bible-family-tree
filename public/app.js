@@ -69,7 +69,8 @@
     zoom: 1,
     // data/mentions.json: { "<Book C:V>": { "<display name>": "<person id>" } }.
     // Resolves repeated names in later verses; absent = empty.
-    mentions: {}
+    mentions: {},
+    references: {}
   };
 
   var narrowMQ = window.matchMedia('(max-width: 820px)');
@@ -189,9 +190,38 @@
     return mentionsPromise;
   }
 
+  var referencesPromise = null;
+
+  /** Curated pronoun/epithet spans (data/references.json). Missing/junk =
+   *  feature inert; never a console error. */
+  function loadReferences() {
+    if (!referencesPromise) {
+      referencesPromise = fetch('/api/references', { cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : {}; })
+        .catch(function () { return {}; })
+        .then(function (m) {
+          state.references = m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+          return state.references;
+        });
+    }
+    return referencesPromise;
+  }
+
+  /** The curated entries for one verse ref, or null. */
+  function referencesFor(ref) {
+    var map = state.references;
+    if (!map) return null;
+    var key = F.verseKey(ref);
+    if (!key) return null;
+    var hit = null;
+    Object.keys(map).forEach(function (k) { if (!hit && F.verseKey(k) === key) hit = map[k]; });
+    return Array.isArray(hit) ? hit : null;
+  }
+
   function load() {
     showStatus('loading', 'Loading family…');
     loadMentions();
+    loadReferences();
     fetch('/api/people', { cache: 'no-store' })
       .then(function (res) {
         return res.text().then(function (body) {
@@ -1813,7 +1843,7 @@
         readerMessage(info.book + ' has ' + info.chapters + ' chapter' + (info.chapters === 1 ? '' : 's') + '.');
         return null;
       }
-      return Promise.all([loadBook(info.slug), loadMentions()]).then(function (r) {
+      return Promise.all([loadBook(info.slug), loadMentions(), loadReferences()]).then(function (r) {
         if (token !== reader.token) return;
         renderChapter(r[0], info.book, chapter, verse);
       });
@@ -1823,24 +1853,18 @@
     });
   }
 
-  /** The bundled KJV has spacing artifacts ("said she , hath", "LORD ."):
-   *  drop the space before punctuation and collapse double spaces. Display
-   *  only; the data files stay untouched. Done before name matching so the
-   *  match offsets line up with the text actually shown. */
-  function tidyVerse(s) {
-    return String(s == null ? '' : s).replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
-  }
-
   function renderChapter(data, book, chapter, verse) {
     var verses = data && Array.isArray(data.chapters) ? data.chapters[chapter - 1] : null;
     if (!Array.isArray(verses)) { readerMessage(book + ' ' + chapter + ' isn’t in the KJV file.'); return; }
     var marked = null;
     var text = el('div', { class: 'rp-text', lang: 'en' }, verses.map(function (raw, i) {
-      var vt = tidyVerse(raw);
+      var vt = F.tidyVerse(raw);
       var n = i + 1;
       var ref = book + ' ' + chapter + ':' + n;
       var parts = [el('sup', { class: 'vnum', text: String(n) })];
       var occ = state.index ? F.findNameOccurrences(vt, state.index, ref, state.mentions) : [];
+      var curated = state.index ? referencesFor(ref) : null;
+      if (curated) occ = F.mergeHighlights(occ, F.findReferenceOccurrences(vt, curated), state.index);
       var last = 0;
       occ.forEach(function (o) {
         if (o.start > last) parts.push(vt.slice(last, o.start));

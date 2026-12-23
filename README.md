@@ -6,8 +6,10 @@ fan out below it, a build-your-own Filters panel where every field has its own c
 (contains boxes for name/mom/dad, is / is between / is unknown for generation and age, a
 gender dropdown, amount or name for child/sibling/spouse, has / no / contains for notes),
 a detail panel showing each person's relatives and scripture-cited, AI-gathered notes,
-and a built-in KJV Bible reader whose highlighted names jump straight to that person in
-the tree.
+and a built-in KJV Bible reader where every documented-person reference — names AND
+pronouns/descriptive references ("he", "the man", "thou") — is highlighted and jumps
+straight to that person in the tree (names are matched automatically; the rest is fed by
+curated per-verse data in `data/references.json`, served by `GET /api/references`).
 
 > **⚠ THE WALK IS UNDERWAY — GENESIS 2.** The Bible is being entered verse by verse,
 > starting at the beginning. Genesis 1 named **no people** — it names things (Day, Night,
