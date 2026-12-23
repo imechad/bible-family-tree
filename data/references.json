@@ -1,0 +1,125 @@
+{
+  "Genesis 2:7": [
+    { "text": "man", "person": "adam" },
+    { "text": "his", "person": "adam" },
+    { "text": "man", "nth": 2, "person": "adam" }
+  ],
+  "Genesis 2:8": [
+    { "text": "the man", "person": "adam" }
+  ],
+  "Genesis 2:15": [
+    { "text": "the man", "person": "adam" },
+    { "text": "him", "person": "adam" }
+  ],
+  "Genesis 2:16": [
+    { "text": "the man", "person": "adam" },
+    { "text": "thou", "person": "adam" }
+  ],
+  "Genesis 2:17": [
+    { "text": "thou", "person": "adam" },
+    { "text": "thou", "nth": 2, "person": "adam" },
+    { "text": "thou", "nth": 3, "person": "adam" }
+  ],
+  "Genesis 2:18": [
+    { "text": "the man", "person": "adam" },
+    { "text": "him", "person": "adam" },
+    { "text": "him", "nth": 2, "person": "adam" }
+  ],
+  "Genesis 2:19": [
+    { "text": "he", "person": "adam" }
+  ],
+  "Genesis 2:20": [
+    { "text": "him", "person": "adam" }
+  ],
+  "Genesis 2:21": [
+    { "text": "he", "person": "adam" },
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 2:22": [
+    { "text": "man", "person": "adam" },
+    { "text": "the man", "person": "adam" }
+  ],
+  "Genesis 2:23": [
+    { "text": "my", "person": "adam" },
+    { "text": "my", "nth": 2, "person": "adam" },
+    { "text": "Man", "person": "adam" }
+  ],
+  "Genesis 2:25": [
+    { "text": "the man", "person": "adam" },
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 3:6": [
+    { "text": "her husband", "person": "adam" },
+    { "text": "he", "person": "adam" }
+  ],
+  "Genesis 3:8": [
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 3:9": [
+    { "text": "him", "person": "adam" },
+    { "text": "thou", "person": "adam" }
+  ],
+  "Genesis 3:10": [
+    { "text": "he", "person": "adam" },
+    { "text": "I", "person": "adam" },
+    { "text": "I", "nth": 2, "person": "adam" },
+    { "text": "I", "nth": 3, "person": "adam" },
+    { "text": "I", "nth": 4, "person": "adam" },
+    { "text": "myself", "person": "adam" }
+  ],
+  "Genesis 3:11": [
+    { "text": "thee", "person": "adam" },
+    { "text": "thou", "person": "adam" },
+    { "text": "thou", "nth": 2, "person": "adam" },
+    { "text": "thee", "nth": 2, "person": "adam" },
+    { "text": "thou", "nth": 3, "person": "adam" }
+  ],
+  "Genesis 3:12": [
+    { "text": "the man", "person": "adam" },
+    { "text": "me", "person": "adam" },
+    { "text": "me", "nth": 2, "person": "adam" },
+    { "text": "I", "person": "adam" }
+  ],
+  "Genesis 3:16": [
+    { "text": "thy husband", "person": "adam" },
+    { "text": "he", "nth": 2, "person": "adam" }
+  ],
+  "Genesis 3:17": [
+    { "text": "thou", "person": "adam" },
+    { "text": "thee", "person": "adam" },
+    { "text": "thou", "nth": 2, "person": "adam" },
+    { "text": "thy", "nth": 2, "person": "adam" },
+    { "text": "thou", "nth": 3, "person": "adam" },
+    { "text": "thy", "nth": 3, "person": "adam" }
+  ],
+  "Genesis 3:18": [
+    { "text": "thee", "person": "adam" },
+    { "text": "thou", "person": "adam" }
+  ],
+  "Genesis 3:19": [
+    { "text": "thy", "person": "adam" },
+    { "text": "thou", "person": "adam" },
+    { "text": "thou", "nth": 2, "person": "adam" },
+    { "text": "thou", "nth": 3, "person": "adam" },
+    { "text": "thou", "nth": 4, "person": "adam" },
+    { "text": "thou", "nth": 5, "person": "adam" }
+  ],
+  "Genesis 3:20": [
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 3:21": [
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 3:22": [
+    { "text": "the man", "person": "adam" },
+    { "text": "he", "person": "adam" },
+    { "text": "his", "person": "adam" }
+  ],
+  "Genesis 3:23": [
+    { "text": "him", "person": "adam" },
+    { "text": "he", "person": "adam" }
+  ],
+  "Genesis 3:24": [
+    { "text": "the man", "person": "adam" }
+  ]
+}

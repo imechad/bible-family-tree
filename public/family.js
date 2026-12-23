@@ -283,6 +283,106 @@
     return problems;
   }
 
+  /** The bundled KJV has spacing artifacts ("said she , hath", "LORD ."):
+   *  drop the space before punctuation and collapse double spaces. Display
+   *  only; the data files stay untouched. Done before name matching so the
+   *  match offsets line up with the text actually shown. */
+  function tidyVerse(s) {
+    return String(s == null ? '' : s).replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  /**
+   * Curated non-name references (pronouns, epithets, "I"/"thou") in ONE verse.
+   * entries: [{ text, nth?, person }] from data/references.json. Matching is a
+   * case-insensitive whole-word scan of the TIDIED verse text; nth (1-based,
+   * default 1) picks which non-overlapping occurrence of that exact text.
+   * Returns [{ start, end, text, person }] (person = id string) in text order.
+   * Never guesses: an nth beyond the occurrence count yields nothing. Entries
+   * that overlap an earlier (leftmost) span are skipped.
+   */
+  function findReferenceOccurrences(verseText, entries) {
+    var out = [];
+    if (typeof verseText !== 'string' || !verseText || !Array.isArray(entries)) return out;
+    var lower = verseText.toLowerCase();
+    if (lower.length !== verseText.length) return out;
+    var found = [];
+    entries.forEach(function (e) {
+      if (!e || typeof e.text !== 'string' || !e.text.trim() || typeof e.person !== 'string') return;
+      var nth = e.nth === undefined ? 1 : e.nth;
+      if (!isPositiveInt(nth)) return;
+      var needle = e.text.toLowerCase();
+      var count = 0;
+      var from = 0;
+      while (from <= lower.length - needle.length) {
+        var at = lower.indexOf(needle, from);
+        if (at === -1) break;
+        var end = at + needle.length;
+        var okStart = !isWordChar(needle.charAt(0)) || at === 0 || !joinedAt(lower, at - 1);
+        var okEnd = !isWordChar(needle.charAt(needle.length - 1)) || end >= lower.length || !joinedAt(lower, end);
+        if (okStart && okEnd) {
+          count++;
+          if (count === nth) {
+            found.push({ start: at, end: end, text: verseText.slice(at, end), person: e.person });
+            break;
+          }
+          from = end;
+        } else {
+          from = at + 1;
+        }
+      }
+    });
+    found.sort(function (a, b) { return a.start - b.start || b.end - a.end; });
+    var last = 0;
+    found.forEach(function (o) {
+      if (o.start >= last) { out.push(o); last = o.end; }
+    });
+    return out;
+  }
+
+  /** Merge name occurrences (person objects) with curated reference spans
+   *  (person ids resolved through index.byId). Names win any overlap, then the
+   *  leftmost curated span; unknown ids are dropped. Never overlapping. */
+  function mergeHighlights(nameOcc, refOcc, index) {
+    var out = (nameOcc || []).slice();
+    (refOcc || []).forEach(function (r) {
+      var person = index && index.byId ? index.byId.get(r.person) : null;
+      if (!person) return;
+      var clash = out.some(function (o) { return r.start < o.end && o.start < r.end; });
+      if (!clash) out.push({ start: r.start, end: r.end, text: r.text, person: person });
+    });
+    out.sort(function (a, b) { return a.start - b.start; });
+    return out;
+  }
+
+  /**
+   * Check a parsed data/references.json against the people:
+   *   { "<Book C:V>": [ { text, nth?, person }, ... ] }
+   * Unknown book names are fine (they just never match a chapter).
+   */
+  function validateReferences(refs, index) {
+    var problems = [];
+    if (!refs || typeof refs !== 'object' || Array.isArray(refs)) {
+      return ['references.json must be an object keyed by verse ("Book C:V")'];
+    }
+    Object.keys(refs).forEach(function (ref) {
+      var where = 'references.json "' + ref + '"';
+      if (!/^\s*\S.*\s\d+:\d+\s*$/.test(ref) || /[-–,;]/.test(ref)) {
+        problems.push(where + ' is not a single verse reference');
+      }
+      var list = refs[ref];
+      if (!Array.isArray(list)) { problems.push(where + ' must be an array of spans'); return; }
+      list.forEach(function (e, i) {
+        var at = where + ' #' + (i + 1);
+        if (!e || typeof e !== 'object' || Array.isArray(e)) { problems.push(at + ' must be an object'); return; }
+        if (typeof e.text !== 'string' || !e.text.trim()) problems.push(at + ' needs a non-empty text');
+        if (typeof e.person !== 'string' || !e.person) problems.push(at + ' needs a person id');
+        else if (!index || !index.byId || !index.byId.has(e.person)) problems.push(at + ' points to unknown id "' + e.person + '"');
+        if (e.nth !== undefined && !isPositiveInt(e.nth)) problems.push(at + ' nth must be a positive integer');
+      });
+    });
+    return problems;
+  }
+
   /**
    * Build lookup indexes from the flat people array.
    *
@@ -1052,6 +1152,10 @@
     resolveName: resolveName,
     findNameOccurrences: findNameOccurrences,
     validateMentions: validateMentions,
+    tidyVerse: tidyVerse,
+    findReferenceOccurrences: findReferenceOccurrences,
+    mergeHighlights: mergeHighlights,
+    validateReferences: validateReferences,
     isPositiveInt: isPositiveInt,
     bibleUrl: bibleUrl,
     splitRefs: splitRefs,

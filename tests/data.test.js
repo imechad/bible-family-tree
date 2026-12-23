@@ -1123,6 +1123,71 @@ test('mentions.json: validateMentions checks refs, ids and names; the real file 
   }
 });
 
+// ------------------------------------------------------------------ references
+
+test('references: validateReferences flags bad ids, empty text, bad nth, bad refs; unknown books are fine', () => {
+  const idx = Family.buildIndex([NP('adam', 'Adam', 'Genesis 2:19')]);
+  assert.deepStrictEqual(Family.validateReferences({
+    'Genesis 2:7': [{ text: 'man', person: 'adam' }, { text: 'his', nth: 2, person: 'adam' }],
+    'Hezekiah 1:1': [{ text: 'he', person: 'adam' }]
+  }, idx), []);
+  const bad = (entry) => Family.validateReferences({ 'Genesis 2:7': [entry] }, idx).join('\n');
+  assert.match(bad({ text: 'he', person: 'ghost' }), /unknown id "ghost"/);
+  assert.match(bad({ text: '', person: 'adam' }), /non-empty text/);
+  assert.match(bad({ text: 'he', nth: 0, person: 'adam' }), /nth must be a positive integer/);
+  assert.match(bad({ text: 'he', nth: '1', person: 'adam' }), /nth must be a positive integer/);
+  assert.match(bad({ text: 'he' }), /needs a person id/);
+  assert.match(Family.validateReferences({ 'Genesis 2': [] }, idx).join('\n'), /not a single verse/);
+  assert.match(Family.validateReferences({ 'Genesis 2:7-8': [] }, idx).join('\n'), /not a single verse/);
+  assert.match(Family.validateReferences({ 'Genesis 2:7': {} }, idx).join('\n'), /must be an array/);
+  assert.deepStrictEqual(Family.validateReferences([], idx), ['references.json must be an object keyed by verse ("Book C:V")']);
+});
+
+test('references: real data/references.json validates and every span exists in the tidied KJV verse', () => {
+  const file = path.join(ROOT, 'data', 'references.json');
+  if (!fs.existsSync(file)) return;
+  const refs = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.deepStrictEqual(Family.validateReferences(refs, Family.buildIndex(people)), []);
+  for (const ref of Object.keys(refs)) {
+    const raw = verseText(ref);
+    assert.strictEqual(typeof raw, 'string', `${ref} is a KJV verse`);
+    const vt = Family.tidyVerse(raw);
+    for (const e of refs[ref]) {
+      const nth = e.nth === undefined ? 1 : e.nth;
+      const re = new RegExp('(?<![A-Za-z0-9À-ɏ-])' + e.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9À-ɏ-])', 'gi');
+      const count = (vt.match(re) || []).length;
+      assert(count >= nth, `${ref}: "${e.text}" nth ${nth} but only ${count} whole-word occurrence(s) in: ${vt}`);
+      const hits = Family.findReferenceOccurrences(vt, [e]);
+      assert.strictEqual(hits.length, 1, `${ref}: "${e.text}" nth ${nth} not found by findReferenceOccurrences`);
+    }
+  }
+});
+
+test('references: findReferenceOccurrences picks nth, ignores case, respects word boundaries', () => {
+  const v = 'the man said to the Man, and the woman thereof gave them the man';
+  const f = (entries) => Family.findReferenceOccurrences(v, entries).map((o) => [o.start, o.text, o.person]);
+  assert.deepStrictEqual(f([{ text: 'man', person: 'a' }, { text: 'man', nth: 2, person: 'b' }]),
+    [[4, 'man', 'a'], [20, 'Man', 'b']]);
+  assert.deepStrictEqual(f([{ text: 'man', nth: 3, person: 'a' }]), [[61, 'man', 'a']]);
+  assert.deepStrictEqual(f([{ text: 'man', nth: 4, person: 'a' }]), [], 'nth beyond count yields nothing');
+  assert.deepStrictEqual(Family.findReferenceOccurrences('out of Man', [{ text: 'man', person: 'a' }]).map((o) => o.text), ['Man']);
+  assert.deepStrictEqual(Family.findReferenceOccurrences('And the Woman came', [{ text: 'man', person: 'a' }]), []);
+  assert.deepStrictEqual(Family.findReferenceOccurrences('thereof them', [{ text: 'the', person: 'a' }, { text: 'he', person: 'a' }]), []);
+  assert.deepStrictEqual(Family.findReferenceOccurrences('nothing here', [{ text: 'he', person: 'a' }]), []);
+  // Overlap: leftmost wins, the clashing span is skipped.
+  assert.deepStrictEqual(Family.findReferenceOccurrences('the man', [{ text: 'the man', person: 'a' }, { text: 'man', person: 'b' }]).map((o) => o.person), ['a']);
+});
+
+test('references: mergeHighlights lets names win overlaps and drops unknown ids', () => {
+  const idx = Family.buildIndex([NP('adam', 'Adam', 'Genesis 2:19')]);
+  const adam = idx.byId.get('adam');
+  const merged = Family.mergeHighlights(
+    [{ start: 4, end: 8, text: 'Adam', person: adam }],
+    [{ start: 0, end: 3, text: 'He', person: 'adam' }, { start: 2, end: 6, text: 'x', person: 'adam' }, { start: 9, end: 11, text: 'he', person: 'ghost' }],
+    idx);
+  assert.deepStrictEqual(merged.map((o) => [o.start, o.end]), [[0, 3], [4, 8]]);
+});
+
 test('server boots, serves the page, and /api/people returns the array', () => withServer({}, async (port) => {
   const api = await get(port, '/api/people');
   assert.strictEqual(api.status, 200);
@@ -1142,7 +1207,7 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=16') && page.body.includes('app.js?v=16'), 'both scripts cache-busted at v=16');
+  assert(page.body.includes('family.js?v=17') && page.body.includes('app.js?v=17'), 'both scripts cache-busted at v=17');
   assert(page.body.includes('styles.css?v=16'), 'stylesheet cache-busted at v=16');
   const nouns = await get(port, '/api/nouns');
   assert.strictEqual(nouns.status, 404, '/api/nouns is gone');
@@ -1176,6 +1241,33 @@ test('malformed people.json yields a JSON error, and the server stays up', async
       fs.writeFileSync(badFile, '[]');
       const fixed = await get(port, '/api/people');
       assert.strictEqual(fixed.status, 200);
+      assert.strictEqual(child.exitCode, null, 'server must still be running');
+    });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('GET /api/references: absent = {}, malformed/invalid = 500, real file served, no restart needed', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bft-'));
+  const file = path.join(tmp, 'references.json');
+  try {
+    await withServer({ REFERENCES_FILE: file }, async (port, child) => {
+      const absent = await get(port, '/api/references');
+      assert.strictEqual(absent.status, 200);
+      assert.deepStrictEqual(JSON.parse(absent.body), {});
+      fs.writeFileSync(file, '{ "Genesis 2:7": ');
+      const bad = await get(port, '/api/references');
+      assert.strictEqual(bad.status, 500);
+      assert.match(JSON.parse(bad.body).error, /references\.json is not valid JSON/);
+      fs.writeFileSync(file, '{ "Genesis 2:7": [{ "text": "he", "person": "nobody" }] }');
+      const invalid = await get(port, '/api/references');
+      assert.strictEqual(invalid.status, 500);
+      assert.match(JSON.parse(invalid.body).error, /unknown id "nobody"/);
+      fs.writeFileSync(file, '{ "Genesis 2:7": [{ "text": "he", "person": "adam" }] }');
+      const ok = await get(port, '/api/references');
+      assert.strictEqual(ok.status, 200);
+      assert.deepStrictEqual(JSON.parse(ok.body), { 'Genesis 2:7': [{ text: 'he', person: 'adam' }] });
       assert.strictEqual(child.exitCode, null, 'server must still be running');
     });
   } finally {

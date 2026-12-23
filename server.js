@@ -20,6 +20,7 @@ const PORT = process.env.PORT !== undefined ? Number(process.env.PORT) : 8095;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data', 'people.json');
+const REFERENCES_FILE = process.env.REFERENCES_FILE || path.join(__dirname, 'data', 'references.json');
 const MENTIONS_FILE = process.env.MENTIONS_FILE || path.join(__dirname, 'data', 'mentions.json');
 
 const MIME = {
@@ -135,6 +136,41 @@ function handleApiMentions(res) {
   });
 }
 
+// references.json: curated pronoun/epithet spans for the reader. Optional
+// (missing = {}); re-read per request; validated against the people file with
+// the same family.js rules the tests use.
+function handleApiReferences(res) {
+  fs.readFile(REFERENCES_FILE, 'utf8', (err, raw) => {
+    if (err) {
+      if (err.code === 'ENOENT') return sendJson(res, 200, {});
+      return sendJson(res, 500, { error: `Could not read references file: ${err.code || err.message}` });
+    }
+    let refs;
+    try {
+      refs = JSON.parse(raw);
+    } catch (e) {
+      return sendJson(res, 500, { error: `data/references.json is not valid JSON: ${e.message}` });
+    }
+    if (!refs || typeof refs !== 'object' || Array.isArray(refs)) {
+      return sendJson(res, 500, { error: 'data/references.json must be a JSON object keyed by verse ("Book C:V")' });
+    }
+    fs.readFile(DATA_FILE, 'utf8', (perr, praw) => {
+      let people;
+      try {
+        if (perr) throw new Error(perr.code || perr.message);
+        people = JSON.parse(praw);
+        if (!Array.isArray(people)) throw new Error('not an array');
+      } catch (e) {
+        return sendJson(res, 500, { error: `Could not load people to validate references: ${e.message}` });
+      }
+      const family = require('./public/family.js');
+      const problems = family.validateReferences(refs, family.buildIndex(people));
+      if (problems.length) return sendJson(res, 500, { error: 'data/references.json is invalid: ' + problems.join('; '), problems });
+      sendJson(res, 200, refs);
+    });
+  });
+}
+
 function serveStatic(urlPath, res) {
   let rel;
   try {
@@ -174,6 +210,7 @@ const server = http.createServer((req, res) => {
     }
     const urlPath = new URL(req.url, 'http://localhost').pathname;
     if (urlPath === '/api/people') return handleApiPeople(res);
+    if (urlPath === '/api/references') return handleApiReferences(res);
     if (urlPath === '/api/mentions') return handleApiMentions(res);
     serveStatic(urlPath, res);
   } catch (e) {
