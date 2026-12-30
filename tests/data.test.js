@@ -1413,6 +1413,26 @@ test('POST is only accepted on /api/people; other paths stay 405', async () => {
   });
 });
 
+// ------------------------------------------------------------------ walk verse facts
+
+test('Adam firstMention verse fact: the first "Adam" in Genesis is Genesis 2:19', () => {
+  const adam = people.find((p) => p.id === 'adam');
+  assert.ok(adam, 'adam must be in the tree');
+  assert.strictEqual(adam.firstMention, 'Genesis 2:19');
+  const gen = require(path.join(ROOT, 'public', 'kjv', 'genesis.json'));
+  let found = null;
+  outer: for (let c = 0; c < gen.chapters.length; c++) {
+    for (let v = 0; v < gen.chapters[c].length; v++) {
+      if (gen.chapters[c][v].includes('Adam')) {
+        found = 'Genesis ' + (c + 1) + ':' + (v + 1);
+        break outer;
+      }
+    }
+  }
+  assert.strictEqual(found, adam.firstMention,
+    'first "Adam" occurrence in Genesis must equal firstMention, got ' + found);
+});
+
 // ------------------------------------------------------------------ runner
 
 (async () => {

@@ -12,6 +12,37 @@
     "childrenState": "unknown",
     "siblingsState": "none",
     "firstMention": "Genesis 2:19",
-    "notes": []
+    "notes": [
+      {
+        "text": "God formed Adam from the dust of the ground and breathed into his nostrils the breath of life (Genesis 2:7). He was placed in the garden of Eden to dress and keep it (Genesis 2:15), free to eat of every tree but the tree of the knowledge of good and evil — in the day he ate of it he would surely die (Genesis 2:16-17). He named every living creature (Genesis 2:19-20). God built a woman from his rib, because it was not good for him to be alone (Genesis 2:18, Genesis 2:21-22), and Adam named her Woman — bone of his bones, and flesh of his flesh (Genesis 2:23).",
+        "refs": [
+          "Genesis 2:7",
+          "Genesis 2:15",
+          "Genesis 2:16-17",
+          "Genesis 2:18",
+          "Genesis 2:19-20",
+          "Genesis 2:21-22",
+          "Genesis 2:23"
+        ],
+        "quotes": [
+          {
+            "ref": "Genesis 2:7",
+            "text": "And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living soul."
+          },
+          {
+            "ref": "Genesis 2:23",
+            "text": "And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man."
+          }
+        ]
+      },
+      {
+        "text": "Genesis 1 creates male and female together (Genesis 1:27); Genesis 2 has Adam formed first and the woman built from his rib afterward (Genesis 2:7, Genesis 2:21-22).",
+        "refs": [
+          "Genesis 1:27",
+          "Genesis 2:7",
+          "Genesis 2:21-22"
+        ]
+      }
+    ]
   }
 ]
