@@ -286,6 +286,21 @@ spouses are in different generations, their union sits on the later generation's
 | `refs`   | array of strings, at least 1 | Every passage the note draws on. Format: `Book Chapter:Verse`, a range like `Genesis 5:3-8` or `Genesis 1:1-2:3`, or a whole chapter like `Psalm 23`. Use full book names (`1 Samuel`, `Song of Solomon`). |
 | `quotes` | optional array of `{ ref, text }` | Exact verse text, shown as a blockquote. Each `ref` must also appear in `refs`. |
 
+### Note rules
+
+Owner's standing rules for every note the walk writes (2026-12-28):
+
+1. **Only what happened.** Never creative material — no interpretation, speculation or
+   devotional commentary. The events the text records, nothing else.
+2. **Document confusions people don't know.** When a person could be someone already in
+   the family tree but the text doesn't prove it, they stay separate and the ambiguity
+   is written down (e.g. the man of Genesis 1:26-27 is never named — whether he is Adam,
+   first named Genesis 2:19, is not proven).
+3. **As concise as physically possible** — without sacrificing full names: things are
+   always called by their full name (the tree of the knowledge of good and evil, never
+   "the tree").
+4. **As few notes as possible** — combine related material into one note when possible.
+
 ### Copy-paste example
 
 ```json
