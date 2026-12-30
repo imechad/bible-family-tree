@@ -288,18 +288,22 @@ spouses are in different generations, their union sits on the later generation's
 
 ### Note rules
 
-Owner's standing rules for every note the walk writes (2026-12-28):
+Owner's standing rules for every note the walk writes (updated 2026-12-30):
 
-1. **Only what happened.** Never creative material — no interpretation, speculation or
-   devotional commentary. The events the text records, nothing else.
-2. **Document confusions people don't know.** When a person could be someone already in
-   the family tree but the text doesn't prove it, they stay separate and the ambiguity
-   is written down (e.g. the man of Genesis 1:26-27 is never named — whether he is Adam,
-   first named Genesis 2:19, is not proven).
-3. **As concise as physically possible** — without sacrificing full names: things are
-   always called by their full name (the tree of the knowledge of good and evil, never
-   "the tree").
-4. **As few notes as possible** — combine related material into one note when possible.
+1. **A note is a character brief.** What the person significantly did, and anything
+   about them that might be confusing — about the Bible and what happened, never
+   about this app or its data.
+2. **Only what happened.** Never creative material — no interpretation, speculation
+   or devotional commentary.
+3. **Document confusions and theological issues that touch the Bible's family tree** —
+   e.g. a person who might be someone already in the tree but unproven (they stay
+   separate and the ambiguity is written down), or passages that seem to contradict
+   each other.
+4. **No bookkeeping.** Never write when a name was first stated, when someone "joins
+   the tree", or about record states — that is app machinery, not the Bible.
+5. **As concise as physically possible** without sacrificing full names.
+6. **As few notes as possible** — combine related material into one note when
+   possible.
 
 ### Copy-paste example
 
