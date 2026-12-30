@@ -286,6 +286,31 @@ spouses are in different generations, their union sits on the later generation's
 | `refs`   | array of strings, at least 1 | Every passage the note draws on. Format: `Book Chapter:Verse`, a range like `Genesis 5:3-8` or `Genesis 1:1-2:3`, or a whole chapter like `Psalm 23`. Use full book names (`1 Samuel`, `Song of Solomon`). |
 | `quotes` | optional array of `{ ref, text }` | Exact verse text, shown as a blockquote. Each `ref` must also appear in `refs`. |
 
+### Note rules
+
+Owner's standing rules for every note the walk writes (updated 2026-12-30, third revision):
+
+1. **A note is a character description.** Only what has to do with that person — who
+   they are and what defines them. It is never the chapter's story retold through
+   them, and it never narrates events that are not about them.
+2. **The mention check.** A note belongs on a person's card only if it mentions that
+   person. If the chapter never names them, the chapter gives them no notes at all
+   (Genesis 1 names nobody, so it yields zero notes).
+3. **Chapter scope.** A note draws only on the chapter being documented. Material
+   from other chapters waits for those chapters' own walks.
+4. **Only what happened.** Never creative material — no interpretation, speculation
+   or devotional commentary.
+5. **Document confusions and theological issues that touch the Bible's family tree** —
+   e.g. a person who might be someone already in the tree but unproven (they stay
+   separate and the ambiguity is written down), or passages that seem to contradict
+   each other. A seeming contradiction between two chapters is documented at the
+   walk of the chapter that completes the comparison.
+6. **No bookkeeping.** Never write when a name was first stated, when someone "joins
+   the tree", or about record states — that is app machinery, not the Bible.
+7. **As concise as physically possible** without sacrificing full names.
+8. **As few notes as possible** — combine related material into one note when
+   possible.
+
 ### Copy-paste example
 
 ```json
