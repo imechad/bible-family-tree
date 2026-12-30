@@ -12,20 +12,6 @@
     "childrenState": "unknown",
     "siblingsState": "none",
     "firstMention": "Genesis 2:19",
-    "notes": [
-      {
-        "text": "God created man in his own image, male and female (Genesis 1:27). Genesis 1 never names the man or the woman.",
-        "refs": [
-          "Genesis 1:26",
-          "Genesis 1:27"
-        ],
-        "quotes": [
-          {
-            "ref": "Genesis 1:27",
-            "text": "So God created man in his own image, in the image of God created he him; male and female created he them."
-          }
-        ]
-      }
-    ]
+    "notes": []
   }
 ]
