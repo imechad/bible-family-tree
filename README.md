@@ -19,8 +19,15 @@ curated per-verse data in `data/references.json`, served by `GET /api/references
 > the dust (Genesis 2:7), no parents (`mom`/`dad` = `"none"`), no siblings, generation 1,
 > age not recorded. His wife is built from his rib and *called Woman* (Genesis 2:22-23),
 > but her proper name **Eve** is not stated until **Genesis 3:20**, which has not been
-> walked yet — a person enters the tree only at the verse where their name is stated, so
-> she is not on the tree yet and Adam's marriage is recorded in his notes but not drawn.
+> walked yet. Per the owner's person rule (2026-12-29): **every person who is not purely
+> supernatural — God, angels — enters the tree at their first appearance in the text, named
+> or not.** The woman therefore IS on the tree now, entered unnamed (empty name, displayed
+> as **"Nameless"**) at `firstMention` Genesis 2:22 (the verse she is made), married to
+> Adam; all her Genesis 2 references ("help meet", "woman", "her", "she", "Woman", "wife")
+> highlight and tap through to her card. When a later chapter states her name (Genesis
+> 3:20, "Eve"), the same record takes the name and `firstMention` moves to the naming
+> verse. Purely supernatural beings are the only exclusions — **Jesus counts as a person**
+> (100% human, not purely supernatural) and will be listed when the walk reaches him.
 > People are added **only by editing the data files** — no code changes needed. God, who
 > acts throughout both chapters, is not a person record in the tree. The retired
 > phase-1 demo family (the invented "Vell" dynasty) lives on only as a test fixture
@@ -251,7 +258,7 @@ so their cards are easy to tell apart at a glance.
 | `spousesState` | optional `"known"` \| `"none"` \| `"unknown"` | Absent = `"known"` (the list is authoritative). `"none"` = affirmatively never married. `"unknown"` = don't know whether they married. |
 | `childrenState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively childless. `"unknown"` = don't know whether they had children. |
 | `siblingsState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively an only child. |
-| `firstMention` | single verse ref, **always filled** | The first verse where the person's name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named). Not where they are first *implied* ("the man", "his wife"). Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
+| `firstMention` | single verse ref, **always filled** | Two-track rule: for a person the text has **named**, the first verse where their name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named) — not where they are first *implied*. For a **nameless** person (entered unnamed per the person rule), the verse where they **first appear** (e.g. `"Genesis 2:22"` — the woman is made there); when the text later names them, `firstMention` moves to the naming verse. Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
 | `notes`      | array (use `[]` for none)     | Zero, one, or several notes. Each renders as its own entry. See below. |
 
 ### Unknown vs None
@@ -288,7 +295,7 @@ spouses are in different generations, their union sits on the later generation's
 
 ### Note rules
 
-Owner's standing rules for every note the walk writes (updated 2026-12-30, third revision):
+Owner's standing rules for every note the walk writes (updated 2026-12-30, fourth revision):
 
 1. **A note is a character description.** Only what has to do with that person — who
    they are and what defines them. It is never the chapter's story retold through
@@ -300,15 +307,19 @@ Owner's standing rules for every note the walk writes (updated 2026-12-30, third
    from other chapters waits for those chapters' own walks.
 4. **Only what happened.** Never creative material — no interpretation, speculation
    or devotional commentary.
-5. **Document confusions and theological issues that touch the Bible's family tree** —
+5. **The lack of information is not information** (owner 2026-12-30). A note never
+   states what the text does NOT say — no "the chapter never names her", no "no name
+   is given", no "not recorded here". Every note is necessary information only: what
+   the text states about the person, nothing else.
+6. **Document confusions and theological issues that touch the Bible's family tree** —
    e.g. a person who might be someone already in the tree but unproven (they stay
    separate and the ambiguity is written down), or passages that seem to contradict
    each other. A seeming contradiction between two chapters is documented at the
    walk of the chapter that completes the comparison.
-6. **No bookkeeping.** Never write when a name was first stated, when someone "joins
+7. **No bookkeeping.** Never write when a name was first stated, when someone "joins
    the tree", or about record states — that is app machinery, not the Bible.
-7. **As concise as physically possible** without sacrificing full names.
-8. **As few notes as possible** — combine related material into one note when
+8. **As concise as physically possible** without sacrificing full names.
+9. **As few notes as possible** — combine related material into one note when
    possible.
 
 ### Copy-paste example

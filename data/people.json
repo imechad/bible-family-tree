@@ -7,8 +7,10 @@
     "age": "unknown",
     "mom": "none",
     "dad": "none",
-    "spouses": [],
-    "spousesState": "unknown",
+    "spouses": [
+      "eve"
+    ],
+    "spousesState": "known",
     "childrenState": "unknown",
     "siblingsState": "none",
     "firstMention": "Genesis 2:19",
@@ -41,6 +43,39 @@
           "Genesis 1:27",
           "Genesis 2:7",
           "Genesis 2:21-22"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "eve",
+    "name": "",
+    "gender": "female",
+    "generation": 1,
+    "age": "unknown",
+    "mom": "none",
+    "dad": "none",
+    "spouses": [
+      "adam"
+    ],
+    "spousesState": "known",
+    "childrenState": "unknown",
+    "siblingsState": "none",
+    "firstMention": "Genesis 2:22",
+    "notes": [
+      {
+        "text": "God built her from a rib taken out of Adam while he slept, because it was not good for the man to be alone (Genesis 2:18, Genesis 2:21-22). Adam called her Woman - bone of his bones, and flesh of his flesh - because she was taken out of Man (Genesis 2:23).",
+        "refs": [
+          "Genesis 2:18",
+          "Genesis 2:21-22",
+          "Genesis 2:22",
+          "Genesis 2:23"
+        ],
+        "quotes": [
+          {
+            "ref": "Genesis 2:22",
+            "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
+          }
         ]
       }
     ]
