@@ -258,7 +258,7 @@ so their cards are easy to tell apart at a glance.
 | `spousesState` | optional `"known"` \| `"none"` \| `"unknown"` | Absent = `"known"` (the list is authoritative). `"none"` = affirmatively never married. `"unknown"` = don't know whether they married. |
 | `childrenState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively childless. `"unknown"` = don't know whether they had children. |
 | `siblingsState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively an only child. |
-| `firstMention` | single verse ref, **always filled** | Two-track rule: for a person the text has **named**, the first verse where their name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named) — not where they are first *implied*. For a **nameless** person (entered unnamed per the person rule), the verse where they **first appear** (e.g. `"Genesis 2:22"` — the woman is made there), and the note says the text never names them; when the text later names them, `firstMention` moves to the naming verse. Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
+| `firstMention` | single verse ref, **always filled** | Two-track rule: for a person the text has **named**, the first verse where their name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named) — not where they are first *implied*. For a **nameless** person (entered unnamed per the person rule), the verse where they **first appear** (e.g. `"Genesis 2:22"` — the woman is made there); when the text later names them, `firstMention` moves to the naming verse. Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
 | `notes`      | array (use `[]` for none)     | Zero, one, or several notes. Each renders as its own entry. See below. |
 
 ### Unknown vs None
@@ -295,7 +295,7 @@ spouses are in different generations, their union sits on the later generation's
 
 ### Note rules
 
-Owner's standing rules for every note the walk writes (updated 2026-12-30, third revision):
+Owner's standing rules for every note the walk writes (updated 2026-12-30, fourth revision):
 
 1. **A note is a character description.** Only what has to do with that person — who
    they are and what defines them. It is never the chapter's story retold through
@@ -307,15 +307,19 @@ Owner's standing rules for every note the walk writes (updated 2026-12-30, third
    from other chapters waits for those chapters' own walks.
 4. **Only what happened.** Never creative material — no interpretation, speculation
    or devotional commentary.
-5. **Document confusions and theological issues that touch the Bible's family tree** —
+5. **The lack of information is not information** (owner 2026-12-30). A note never
+   states what the text does NOT say — no "the chapter never names her", no "no name
+   is given", no "not recorded here". Every note is necessary information only: what
+   the text states about the person, nothing else.
+6. **Document confusions and theological issues that touch the Bible's family tree** —
    e.g. a person who might be someone already in the tree but unproven (they stay
    separate and the ambiguity is written down), or passages that seem to contradict
    each other. A seeming contradiction between two chapters is documented at the
    walk of the chapter that completes the comparison.
-6. **No bookkeeping.** Never write when a name was first stated, when someone "joins
+7. **No bookkeeping.** Never write when a name was first stated, when someone "joins
    the tree", or about record states — that is app machinery, not the Bible.
-7. **As concise as physically possible** without sacrificing full names.
-8. **As few notes as possible** — combine related material into one note when
+8. **As concise as physically possible** without sacrificing full names.
+9. **As few notes as possible** — combine related material into one note when
    possible.
 
 ### Copy-paste example

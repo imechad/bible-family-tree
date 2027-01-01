@@ -9,7 +9,8 @@ it should be listed despite possibly not having a name."
 
 - A person the text has not named yet enters with an **empty name** (displayed as
   "Nameless") at the verse they first appear; `firstMention` = that first-appearance
-  verse, and the note says the text never names them there.
+  verse. (Notes carry necessary information only — the lack of information is not
+  information, so no "the text never names them" notes; see README Note rules.)
 - When a later chapter states their name, the **same record** takes the name and
   `firstMention` moves to the naming verse (e.g. the Genesis 2 woman is `eve`, nameless
   at Genesis 2:22; she becomes "Eve" at Genesis 3:20 when that chapter is walked).
