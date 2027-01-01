@@ -16,14 +16,14 @@
     "firstMention": "Genesis 2:19",
     "notes": [
       {
-        "text": "God formed Adam from the dust of the ground and breathed into his nostrils the breath of life (Genesis 2:7). He was placed in the garden of Eden to dress and keep it (Genesis 2:15), free to eat of every tree but the tree of the knowledge of good and evil — in the day he ate of it he would surely die (Genesis 2:16-17). He named every living creature (Genesis 2:19-20). God built a woman from his rib, because it was not good for him to be alone (Genesis 2:18, Genesis 2:21-22), and Adam named her Woman — bone of his bones, and flesh of his flesh (Genesis 2:23).",
         "refs": [
           "Genesis 2:7",
           "Genesis 2:15",
-          "Genesis 2:16-17",
+          "Genesis 2:16",
+          "Genesis 2:17",
           "Genesis 2:18",
-          "Genesis 2:19-20",
-          "Genesis 2:21-22",
+          "Genesis 2:20",
+          "Genesis 2:22",
           "Genesis 2:23"
         ],
         "quotes": [
@@ -32,17 +32,54 @@
             "text": "And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living soul."
           },
           {
+            "ref": "Genesis 2:15",
+            "text": "And the LORD God took the man, and put him into the garden of Eden to dress it and to keep it."
+          },
+          {
+            "ref": "Genesis 2:16",
+            "text": "And the LORD God commanded the man, saying, Of every tree of the garden thou mayest freely eat:"
+          },
+          {
+            "ref": "Genesis 2:17",
+            "text": "But of the tree of the knowledge of good and evil, thou shalt not eat of it: for in the day that thou eatest thereof thou shalt surely die."
+          },
+          {
+            "ref": "Genesis 2:18",
+            "text": "And the LORD God said, It is not good that the man should be alone; I will make him an help meet for him."
+          },
+          {
+            "ref": "Genesis 2:20",
+            "text": "And Adam gave names to all cattle, and to the fowl of the air, and to every beast of the field; but for Adam there was not found an help meet for him."
+          },
+          {
+            "ref": "Genesis 2:22",
+            "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
+          },
+          {
             "ref": "Genesis 2:23",
             "text": "And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man."
           }
         ]
       },
       {
-        "text": "Genesis 1 creates male and female together (Genesis 1:27); Genesis 2 has Adam formed first and the woman built from his rib afterward (Genesis 2:7, Genesis 2:21-22).",
         "refs": [
           "Genesis 1:27",
           "Genesis 2:7",
-          "Genesis 2:21-22"
+          "Genesis 2:22"
+        ],
+        "quotes": [
+          {
+            "ref": "Genesis 1:27",
+            "text": "So God created man in his own image, in the image of God created he him; male and female created he them."
+          },
+          {
+            "ref": "Genesis 2:7",
+            "text": "And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living soul."
+          },
+          {
+            "ref": "Genesis 2:22",
+            "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
+          }
         ]
       }
     ]
