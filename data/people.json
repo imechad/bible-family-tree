@@ -16,7 +16,7 @@
     "firstMention": "Genesis 2:19",
     "notes": [
       {
-        "text": "He named every living creature (Genesis 2:19-20).",
+        "text": "God put him in the garden of Eden to dress it and to keep it (Genesis 2:15). He could eat from every tree except the tree of the knowledge of good and evil \u2014 in the day he ate of it he would surely die (Genesis 2:16-17). It was not good for him to be alone (Genesis 2:18). He named every living creature (Genesis 2:19-20).",
         "refs": [
           "Genesis 2:7",
           "Genesis 2:15",
@@ -32,18 +32,6 @@
             "text": "And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living soul."
           },
           {
-            "ref": "Genesis 2:15",
-            "text": "And the LORD God took the man, and put him into the garden of Eden to dress it and to keep it."
-          },
-          {
-            "ref": "Genesis 2:16-17",
-            "text": "And the LORD God commanded the man, saying, Of every tree of the garden thou mayest freely eat: But of the tree of the knowledge of good and evil, thou shalt not eat of it: for in the day that thou eatest thereof thou shalt surely die."
-          },
-          {
-            "ref": "Genesis 2:18",
-            "text": "And the LORD God said, It is not good that the man should be alone; I will make him an help meet for him."
-          },
-          {
             "ref": "Genesis 2:22",
             "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
           },
@@ -54,25 +42,11 @@
         ]
       },
       {
-        "text": "Genesis 1 creates male and female together; Genesis 2 has Adam formed first and the woman built from his rib afterward.",
+        "text": "Genesis 1 creates male and female together (Genesis 1:27); Genesis 2 has Adam formed first and the woman built from his rib afterward (Genesis 2:7, Genesis 2:21-22).",
         "refs": [
           "Genesis 1:27",
           "Genesis 2:7",
-          "Genesis 2:22"
-        ],
-        "quotes": [
-          {
-            "ref": "Genesis 1:27",
-            "text": "So God created man in his own image, in the image of God created he him; male and female created he them."
-          },
-          {
-            "ref": "Genesis 2:7",
-            "text": "And the LORD God formed man of the dust of the ground, and breathed into his nostrils the breath of life; and man became a living soul."
-          },
-          {
-            "ref": "Genesis 2:22",
-            "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
-          }
+          "Genesis 2:21-22"
         ]
       }
     ]
