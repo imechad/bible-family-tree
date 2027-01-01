@@ -321,6 +321,10 @@ Owner's standing rules for every note the walk writes (updated 2026-12-30, fourt
 8. **As concise as physically possible** without sacrificing full names.
 9. **As few notes as possible** — combine related material into one note when
    possible.
+10. **Sometimes the note is just the scripture** (owner 2026-12-30). When a verse
+   already summarizes what the note would say, quote it as the note — the extra
+   words don't add anything. A note may be nothing but scripture quotes (the note's
+   text is the KJV text; `refs` cites the verses; no separate quote block).
 
 ### Copy-paste example
 
