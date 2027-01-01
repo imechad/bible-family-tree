@@ -1200,7 +1200,8 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   assert.strictEqual(page.status, 200);
   assert.match(page.body, /THE WALK IS UNDERWAY/);
   assert.match(page.body, /Adam is entered, first named at Genesis 2:19/, 'banner states the walk position');
-  assert.match(page.body, /Eve joins when\s+Genesis 3:20 is reached/, 'banner says when Eve joins');
+  assert.match(page.body, /entered unnamed \("Nameless"\) at Genesis 2:22/, 'banner states the person rule: the woman is listed unnamed');
+  assert.match(page.body, /every non-supernatural person is\s+listed, named or not/, 'banner states the person rule');
   assert.match(page.body, /<title>Bible Family Tree<\/title>/);
   assert.match(page.body, /<h1>Bible Family Tree<\/h1>/);
   assert(!/noun|places, things|section-tab/i.test(page.body), 'no noun-explorer copy or section tabs');
@@ -1431,6 +1432,23 @@ test('Adam firstMention verse fact: the first "Adam" in Genesis is Genesis 2:19'
   }
   assert.strictEqual(found, adam.firstMention,
     'first "Adam" occurrence in Genesis must equal firstMention, got ' + found);
+});
+
+test('Eve (the woman) verse fact: enters unnamed at Genesis 2:22, wife of Adam', () => {
+  const eve = people.find((p) => p.id === 'eve');
+  assert.ok(eve, 'eve must be in the tree');
+  assert.strictEqual(eve.name, '', 'the Genesis 2 woman is not named yet (owner rule: unnamed people enter)');
+  assert.strictEqual(eve.gender, 'female');
+  assert.strictEqual(eve.firstMention, 'Genesis 2:22');
+  assert.deepStrictEqual(eve.spouses, ['adam']);
+  assert.strictEqual(eve.spousesState, 'known');
+  const adam = people.find((p) => p.id === 'adam');
+  assert.deepStrictEqual(adam.spouses, ['eve'], 'spouse links are mutual');
+  assert.strictEqual(adam.spousesState, 'known', "Genesis 2 settles Adam's marriage");
+  const gen = require(path.join(ROOT, 'public', 'kjv', 'genesis.json'));
+  const v22 = gen.chapters[1][21];
+  assert.ok(v22.includes('made he a woman'), 'firstMention verse is where she is made');
+  assert.ok(v22.includes('her'), 'the verse refers to her without a name');
 });
 
 // ------------------------------------------------------------------ runner

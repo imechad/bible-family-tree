@@ -19,8 +19,15 @@ curated per-verse data in `data/references.json`, served by `GET /api/references
 > the dust (Genesis 2:7), no parents (`mom`/`dad` = `"none"`), no siblings, generation 1,
 > age not recorded. His wife is built from his rib and *called Woman* (Genesis 2:22-23),
 > but her proper name **Eve** is not stated until **Genesis 3:20**, which has not been
-> walked yet — a person enters the tree only at the verse where their name is stated, so
-> she is not on the tree yet and Adam's marriage is recorded in his notes but not drawn.
+> walked yet. Per the owner's person rule (2026-12-29): **every person who is not purely
+> supernatural — God, angels — enters the tree at their first appearance in the text, named
+> or not.** The woman therefore IS on the tree now, entered unnamed (empty name, displayed
+> as **"Nameless"**) at `firstMention` Genesis 2:22 (the verse she is made), married to
+> Adam; all her Genesis 2 references ("help meet", "woman", "her", "she", "Woman", "wife")
+> highlight and tap through to her card. When a later chapter states her name (Genesis
+> 3:20, "Eve"), the same record takes the name and `firstMention` moves to the naming
+> verse. Purely supernatural beings are the only exclusions — **Jesus counts as a person**
+> (100% human, not purely supernatural) and will be listed when the walk reaches him.
 > People are added **only by editing the data files** — no code changes needed. God, who
 > acts throughout both chapters, is not a person record in the tree. The retired
 > phase-1 demo family (the invented "Vell" dynasty) lives on only as a test fixture
@@ -251,7 +258,7 @@ so their cards are easy to tell apart at a glance.
 | `spousesState` | optional `"known"` \| `"none"` \| `"unknown"` | Absent = `"known"` (the list is authoritative). `"none"` = affirmatively never married. `"unknown"` = don't know whether they married. |
 | `childrenState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively childless. `"unknown"` = don't know whether they had children. |
 | `siblingsState` | optional `"known"` \| `"none"` \| `"unknown"` | Same default. `"none"` = affirmatively an only child. |
-| `firstMention` | single verse ref, **always filled** | The first verse where the person's name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named). Not where they are first *implied* ("the man", "his wife"). Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
+| `firstMention` | single verse ref, **always filled** | Two-track rule: for a person the text has **named**, the first verse where their name is **stated**, e.g. `"Genesis 2:19"` (where "Adam" is first named) — not where they are first *implied*. For a **nameless** person (entered unnamed per the person rule), the verse where they **first appear** (e.g. `"Genesis 2:22"` — the woman is made there), and the note says the text never names them; when the text later names them, `firstMention` moves to the naming verse. Exactly one verse: `Book C:V`; ranges (`Genesis 1:1-2`), lists and whole chapters are rejected. |
 | `notes`      | array (use `[]` for none)     | Zero, one, or several notes. Each renders as its own entry. See below. |
 
 ### Unknown vs None
