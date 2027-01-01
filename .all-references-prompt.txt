@@ -1,0 +1,46 @@
+BIBLE FAMILY TREE — ALL-REFERENCES HIGHLIGHTING (owner ask, verbatim):
+
+"Make it so that every single reference to a person weather its thier name or simply they or him or her or anything like that then it's highlighted and if you press on it then it takes you to that person in the family tree"
+
+Today the KJV reader highlights only DOCUMENTED PERSON NAMES (family.js findNameOccurrences → app.js renderChapter → .name-hl buttons → goToPerson(person.id)). Pronouns and descriptive references ("he", "him", "the man", "his wife", "thou", "I") are plain text. This build adds them.
+
+== ARCHITECTURE (follow this; deviations need a stated reason) ==
+
+1. NEW DATA FILE data/references.json — ALREADY WRITTEN (seed data, owner's data-entry contract; 69 curated spans across Genesis 2-7..3:24 for person id "adam"). Shape:
+   { "<Book C:V>": [ { "text": "<exact span>", "nth": <1-based occurrence index, optional, default 1>, "person": "<person id>" }, ... ] }
+   DO NOT rewrite its content. You may only touch it if your validator finds a schema-shape problem — report any such fix in your summary.
+   Matching contract: spans match the TIDIED verse text (the display string), case-insensitive, whole-word; "nth" = which occurrence of that exact text in the verse. A span that overlaps a name-highlight span, or another curated span, is SKIPPED at render time (first/leftmost wins) — never render overlapping buttons.
+2. NEW ROUTE GET /api/references in server.js, modeled exactly on the /api/mentions route: env REFERENCES_FILE (default data/references.json), re-read per request, missing file = {}, malformed = 500 with the same message shapes. Add server-side validation in the same spirit as the mentions/people validation: every key must parse as "<Book C:V>" (single verse), every span object needs non-empty string text + string person id that EXISTS in the loaded people (fetch people the same way the people route does) + optional positive-integer nth; reject the whole payload with 500 on violation. Unknown BOOK names in refs are acceptable (they just never match a chapter the reader opens).
+3. family.js: move tidyVerse OUT of app.js's IIFE into family.js, export as F.tidyVerse (app.js calls F.tidyVerse — identical behavior, the span-existence tests must use the REAL tidy function, not a regex copy). Then add F.findReferenceOccurrences(verseText, entries) → [{ start, end, text, person }] for the curated entries of ONE verse: case-insensitive whole-word scan (same word-boundary machinery style as findNameOccurrences; no substring hits inside other words), pick the nth-th occurrence per entry. Never guess: if nth exceeds the occurrence count, that entry yields nothing (the data tests catch that case instead).
+4. app.js: load the references map once at boot next to mentions (GET /api/references → state.references; absent/empty map = feature silently inert, no console errors). In renderChapter, merge curated spans with the name occurrences and render ALL of them as the same .name-hl buttons with the same onclick goToPerson flow and tooltip style. Keep the name-occurrence code path behavior-identical for verses with no curated data.
+5. Visual: reuse the exact .name-hl styling (same class, no new CSS needed unless the linter wants something — keep it minimal). No new tabs/buttons/labels in the UI.
+
+== HARD RULES ==
+
+- RUNTIME NEVER RESOLVES PRONOUNS ITSELF. No heuristics, no stemmers, no "closest preceding name" logic. Only curated spans from data/references.json ever highlight. Unresolved/undocumented/God references stay plain — wrong-person navigation is worse than no navigation (standing owner rule).
+- God is not a person row; spans only ever point at people.json ids.
+- First-person speech ("I", "me", "my") and second-person address ("thou", "thee", "thy") ARE references when they refer to a documented person — the seed data already encodes the owner's intended density; do not thin it out.
+- Note-quotes (renderNote blockquotes) render plain today and stay plain — do not extend highlighting into them.
+- Do not commit (sandbox blocks it anyway) and do not create backup dirs (.preedit-backup*) anywhere in the repo.
+- Probe the app on a SCRATCH PORT (PORT=8195 DATA_FILE=/tmp/probe-people.json node server.js) — never restart or kill the LIVE 8095 server; the orchestrator owns that restart.
+
+== TESTS (suite command: node tests/data.test.js — custom zero-dep harness, pass the FILE path; it reports "N/N passed") ==
+
+Add to tests/data.test.js (or a sibling test file the harness runs):
+  a. Reference validation: bad person id, unknown-book ref, empty text, nth=0, nth="1" → problems reported (mirror the Family.validate style — a validateReferences function, exported from family.js, used by BOTH the server route and the tests; single source of truth).
+  b. Span-existence test over the REAL data: for every entry in data/references.json, tidyVerse the actual verse from public/kjv/<book>.json and assert the span occurs at least nth times as a whole word. Any failure = the curated data is wrong — report it, do not silently fix spans' meaning.
+  c. findReferenceOccurrences unit checks: nth picking (two entries "man" nth1/nth2 in one verse), case-insensitivity ("Man" matches "out of Man"), whole-word exclusions ("Woman" never matches "man", "thereof"/"them" never match "the"/"he"), no-match yields [].
+  d. Update the smoke test's pinned version strings for whatever ?v= bumps you make (it FAILS on stale pins — that's by design).
+
+== VERSION + DOCS ==
+
+- Feature = minor bump: v3.0.0 → v3.1.0 wherever the version is stamped (README badge/header, banner copy, any version constant — grep "3.0.0").
+- Bump the ?v= cache-buster on every changed script in public/index.html (app.js, family.js) — check the current values in index.html first; do not touch styles.css if it didn't change.
+- README: update the reader feature line to say every documented-person reference (names AND pronouns/descriptive references) is highlighted and tap-through, fed by curated per-verse data.
+- references/phase2-data-entry.md: add a short "Reference curation (per chapter)" step to the walk: when the walk enters a chapter, curate data/references.json spans for every documented person's non-name references in that chapter (names auto-highlight; curate pronouns/epithets/first-/second-person speech; leave God, undocumented people, and generic-mankind uses plain; same strict no-guess discipline).
+
+== SELF-CHECK BEFORE YOU FINISH ==
+
+- node tests/data.test.js → all green, report the N/N line.
+- Scratch server: GET /api/references returns the 69-span map; GET /api/people still 200.
+- State plainly in your final report: files changed, test count, anything you fixed in data/references.json (should be nothing), anything you did NOT finish.

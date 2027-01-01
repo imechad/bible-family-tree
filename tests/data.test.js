@@ -20,6 +20,14 @@ const ROOT = path.join(__dirname, '..');
 const DATA_FILE = path.join(ROOT, 'data', 'people.json');
 const Family = require(path.join(ROOT, 'public', 'family.js'));
 
+// Bundled KJV text for one book (null when that book isn't bundled), used to
+// prove pure-scripture notes quote the Bible verbatim.
+const kjvBook = (book) => {
+  const file = path.join(ROOT, 'public', 'kjv', book.toLowerCase().replace(/ /g, '-') + '.json');
+  if (!fs.existsSync(file)) return null;
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+};
+
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
 
@@ -154,16 +162,34 @@ test('empty data is valid: an empty array flows through validate, index and unio
   assert.deepStrictEqual(Family.validate(people), [], 'live people.json validates clean');
 });
 
-test('every note has text and at least one valid scripture ref', () => {
+test('every note is commentary or pure scripture, cites valid refs, and pure scripture is verbatim KJV', () => {
   for (const p of people) {
     p.notes.forEach((n, i) => {
       const where = `${p.id} note #${i + 1}`;
-      assert(typeof n.text === 'string' && n.text.trim(), `${where}: text required`);
+      const hasText = typeof n.text === 'string' && n.text.trim();
+      const quotes = Array.isArray(n.quotes) ? n.quotes : null;
+      assert(hasText || (quotes && quotes.length > 0), `${where}: needs text, or quotes-only (pure scripture)`);
       assert(Array.isArray(n.refs) && n.refs.length > 0, `${where}: needs at least one ref`);
       for (const r of n.refs) assert(Family.isValidRef(r), `${where}: "${r}" is not a recognised reference`);
       for (const q of n.quotes || []) {
         assert(typeof q.text === 'string' && q.text.trim(), `${where}: quote text required`);
         assert(n.refs.includes(q.ref), `${where}: quoted ${q.ref} must also be listed in refs`);
+      }
+      // A pure-scripture note (no authored text) carries the least AI words
+      // possible: zero. Every quote must be a single verse and must match the
+      // bundled KJV text exactly — the note is the Bible's words, not ours.
+      if (!hasText && quotes) {
+        for (const q of quotes) {
+          const m = /^(.+) (\d+):(\d+)$/.exec(q.ref);
+          assert(m, `${where}: pure-scripture quote "${q.ref}" must cite a single verse`);
+          const book = m && kjvBook(m[1]);
+          if (book) {
+            const ch = book.chapters[Number(m[2]) - 1];
+            const verse = ch && ch[Number(m[3]) - 1];
+            assert(verse !== undefined, `${where}: ${q.ref} is not in the bundled KJV text`);
+            assert.strictEqual(q.text, verse, `${where}: quote of ${q.ref} is not the KJV text verbatim`);
+          }
+        }
       }
     });
   }
@@ -194,13 +220,14 @@ test('validate catches the mistakes a hand editor is likely to make', () => {
   const bad = [
     { id: 'p', name: 'P', gender: 'male', generation: 2, age: null, mom: null, dad: null, notes: [] },
     { id: 'k', name: 'K', gender: 'female', generation: 1, age: -3, mom: 'p', dad: null,
-      notes: [{ text: 'x', refs: [] }, { text: 'y', refs: ['Hezekiah 1:1'], quotes: [{ ref: 'Genesis 1:1', text: 'z' }] }] },
+      notes: [{ text: 'x', refs: [] }, { text: 'y', refs: ['Hezekiah 1:1'], quotes: [{ ref: 'Genesis 1:1', text: 'z' }] }, { refs: ['Genesis 1:1'] }] },
     { id: 'g', name: 5, gender: 'other', generation: 0, age: 1, mom: null, dad: null, notes: [] },
     { id: 'e', name: '', gender: 'male', generation: 1, age: null, mom: null, dad: null, notes: [] }
   ];
   const problems = Family.validate(bad).join('\n');
   for (const needle of ['is not female', 'earlier generation', 'age must be', 'at least one ref',
-    'unrecognised ref "Hezekiah 1:1"', 'not in its refs', '"g" name must be a string (empty is allowed)', 'gender must be', 'positive integer or "unknown"']) {
+    'unrecognised ref "Hezekiah 1:1"', 'not in its refs', 'has no text and no quotes',
+    '"g" name must be a string (empty is allowed)', 'gender must be', 'positive integer or "unknown"']) {
     assert(problems.includes(needle), `expected a problem mentioning "${needle}" in:\n${problems}`);
   }
   assert(!/"e"[^\n]*name/.test(problems), `an empty name is allowed, got:\n${problems}`);
@@ -526,6 +553,15 @@ test('multi-note people: each note keeps its own text, quotes, and linked refs',
   // Inline refs in the commentary are linked per note.
   assert.deepStrictEqual(views[0].segments.filter((s) => s.type === 'ref').map((s) => s.url), [Family.bibleUrl('Genesis 1:1')]);
   assert.deepStrictEqual(Family.noteViews({ notes: [] }), []);
+
+  // A pure-scripture note (no text) is a real note: it renders as bare
+  // verses (empty segments) with each quote's own cite.
+  const scripture = Family.noteViews({
+    notes: [{ refs: ['Genesis 1:1'], quotes: [{ ref: 'Genesis 1:1', text: 'In the beginning…' }] }]
+  });
+  assert.strictEqual(scripture.length, 1);
+  assert.deepStrictEqual(scripture[0].segments, []);
+  assert.deepStrictEqual(scripture[0].quotes.map((q) => q.ref), ['Genesis 1:1']);
   assert.deepStrictEqual(Family.noteViews({}), []);
 
   // And in the retired demo family, a multi-note person gets one view per stored note.
@@ -1208,7 +1244,7 @@ test('server boots, serves the page, and /api/people returns the array', () => w
   for (const id of ['bible-btn', 'reader-panel', 'reader-backdrop', 'reader-book', 'reader-prev', 'reader-next', 'reader-where', 'reader-close', 'reader-body']) {
     assert(page.body.includes(`id="${id}"`), `page should contain #${id}`);
   }
-  assert(page.body.includes('family.js?v=17') && page.body.includes('app.js?v=17'), 'both scripts cache-busted at v=17');
+  assert(page.body.includes('family.js?v=18') && page.body.includes('app.js?v=18'), 'both scripts cache-busted at v=18');
   assert(page.body.includes('styles.css?v=16'), 'stylesheet cache-busted at v=16');
   const nouns = await get(port, '/api/nouns');
   assert.strictEqual(nouns.status, 404, '/api/nouns is gone');

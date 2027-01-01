@@ -136,7 +136,10 @@ array and that a malformed file produces an error instead of a crash.
   "AI-gathered notes" badge with a standing disclaimer. A person can have
   several notes. Each one renders as its own numbered entry ("Note 2 of 3") with its own
   commentary, its own quoted verses and its own source links. Quoted scripture is shown as
-  a separate blockquote, apart from the AI's commentary.
+  a separate blockquote, apart from the AI's commentary. A note can also be **pure
+  scripture**: no commentary at all, only verbatim KJV quotes. When every note on a
+  card is pure scripture, the section is headed **Scripture** with no AI badge and
+  no disclaimer, and each note renders as bare verses, each citing its own reference.
   Every reference — in the commentary, in the quote citations and in the sources
   list — opens that exact passage in the app's built-in Bible reader, at that verse
   (a range opens at its first verse). No external sites: the same in-app reader
@@ -289,13 +292,13 @@ spouses are in different generations, their union sits on the later generation's
 
 | field    | type                         | notes |
 |----------|------------------------------|-------|
-| `text`   | string                       | The AI's commentary. Any reference written in the text (e.g. "see Genesis 5:3") is linked automatically. |
+| `text`   | string, optional             | The AI's commentary. Any reference written in the text (e.g. "see Genesis 5:3") is linked automatically. Omit `text` entirely for a pure-scripture note — then `quotes` is required (Note rule 10). |
 | `refs`   | array of strings, at least 1 | Every passage the note draws on. Format: `Book Chapter:Verse`, a range like `Genesis 5:3-8` or `Genesis 1:1-2:3`, or a whole chapter like `Psalm 23`. Use full book names (`1 Samuel`, `Song of Solomon`). |
 | `quotes` | optional array of `{ ref, text }` | Exact verse text, shown as a blockquote. Each `ref` must also appear in `refs`. |
 
 ### Note rules
 
-Owner's standing rules for every note the walk writes (updated 2026-12-30, fourth revision):
+Owner's standing rules for every note the walk writes (updated 2026-12-30, fifth revision):
 
 1. **A note is a character description.** Only what has to do with that person — who
    they are and what defines them. It is never the chapter's story retold through
@@ -321,10 +324,14 @@ Owner's standing rules for every note the walk writes (updated 2026-12-30, fourt
 8. **As concise as physically possible** without sacrificing full names.
 9. **As few notes as possible** — combine related material into one note when
    possible.
-10. **Sometimes the note is just the scripture** (owner 2026-12-30). When a verse
-   already summarizes what the note would say, quote it as the note — the extra
-   words don't add anything. A note may be nothing but scripture quotes (the note's
-   text is the KJV text; `refs` cites the verses; no separate quote block).
+10. **Purely scripture when possible — the least AI words possible** (owner
+   2026-12-30, fifth revision). When scripture itself can say what the note would
+   say, the note IS the scripture: omit `text` entirely and carry only verbatim
+   KJV `quotes` with their `refs`. A pure-scripture note renders as bare verses —
+   no "AI commentary" label, no AI badge, no AI disclaimer; AI chrome appears only
+   where AI words exist. The tests enforce it: every pure-scripture quote must
+   match the bundled KJV text exactly. Authored words go in only when scripture
+   alone cannot carry the necessary information — and then as few as possible.
 
 ### Copy-paste example
 

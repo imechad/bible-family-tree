@@ -64,10 +64,19 @@
     "firstMention": "Genesis 2:22",
     "notes": [
       {
-        "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man. And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man.",
         "refs": [
           "Genesis 2:22",
           "Genesis 2:23"
+        ],
+        "quotes": [
+          {
+            "ref": "Genesis 2:22",
+            "text": "And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the man."
+          },
+          {
+            "ref": "Genesis 2:23",
+            "text": "And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man."
+          }
         ]
       }
     ]

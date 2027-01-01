@@ -101,7 +101,13 @@
   var fold = F.fold;
 
   function displayName(p) { return p.name && String(p.name).trim() ? p.name : 'Nameless'; }
-  function notesOf(p) { return Array.isArray(p.notes) ? p.notes.filter(function (n) { return n && typeof n.text === 'string'; }) : []; }
+  function notesOf(p) {
+    return Array.isArray(p.notes) ? p.notes.filter(function (n) {
+      if (!n) return false;
+      if (typeof n.text === 'string') return true;
+      return Array.isArray(n.quotes) && n.quotes.length > 0;
+    }) : [];
+  }
   function ageText(p) { return typeof p.age === 'number' && isFinite(p.age) ? String(p.age) : null; }
   function genderLabel(g) { return g === 'male' ? 'Male' : g === 'female' ? 'Female' : 'Unknown'; }
   function genderMark(g) { return g === 'male' ? '♂ ' : g === 'female' ? '♀ ' : '? '; }
@@ -536,12 +542,12 @@
           'data-id': p.id,
           'aria-label': displayName(p) + ', ' + genderLabel(p.gender) + ', generation ' + (F.isPositiveInt(p.generation) ? p.generation : 'unknown') + role(inst) +
             (list.length > 1 ? ', shown ' + list.length + ' times (one per marriage)' : '') +
-            (notesCount ? ', has AI-gathered notes' : ''),
+            (notesCount ? ', has notes' : ''),
           onclick: function () { select(p.id, { scroll: false, instance: i }); }
         }, [
           el('span', { class: 'n-name', text: displayName(p) }),
           el('span', { class: 'n-meta', text: genderMark(p.gender) + genderLabel(p.gender) + (age && p.age !== "unknown" ? ' · age ' + age : '') }),
-          notesCount ? el('span', { class: 'n-ai', title: notesCount + ' AI-gathered note' + (notesCount === 1 ? '' : 's') }, [infoIcon()]) : null,
+          notesCount ? el('span', { class: 'n-ai', title: notesCount + ' note' + (notesCount === 1 ? '' : 's') }, [infoIcon()]) : null,
           list.length > 1 ? el('span', {
             class: 'n-dup',
             title: 'Same person, drawn once in each of their ' + list.length + ' unions',
@@ -809,12 +815,19 @@
 
     var notesSection;
     if (notes.length) {
-      notesSection = el('section', { class: 'notes-section' }, [
-        el('h3', null, [notes.length > 1 ? 'Notes (' + notes.length + ')' : 'Notes', aiBadge()]),
-        el('div', { class: 'ai-disclaimer', role: 'note' }, [
+      // AI chrome (badge + disclaimer) belongs only where AI words exist. A
+      // card whose notes are all pure scripture renders bare verses instead.
+      var hasAuthored = notes.some(function (n) { return n.segments.length > 0; });
+      var head = [el('h3', null, [
+        hasAuthored ? (notes.length > 1 ? 'Notes (' + notes.length + ')' : 'Notes') : 'Scripture',
+        hasAuthored ? aiBadge() : null
+      ])];
+      if (hasAuthored) {
+        head.push(el('div', { class: 'ai-disclaimer', role: 'note' }, [
           'Notes compiled by an AI from scripture references — verify against the verses linked below.'
-        ])
-      ].concat(notes.map(renderNote)));
+        ]));
+      }
+      notesSection = el('section', { class: 'notes-section' }, head.concat(notes.map(renderNote)));
     } else {
       notesSection = el('section', { class: 'notes-section' }, [
         el('h3', { text: 'Notes' }),
@@ -826,8 +839,8 @@
       el('h2', { text: displayName(p) }),
       el('div', { class: 'subtitle' }, [
         'Generation ' + genText(p.generation) + ' · ' + genderLabel(p.gender),
-        notes.length ? ' ' : null,
-        notes.length ? aiBadge() : null
+        notes.some(function (n) { return n.segments.length > 0; }) ? ' ' : null,
+        notes.some(function (n) { return n.segments.length > 0; }) ? aiBadge() : null
       ]),
       fields,
       notesSection
@@ -843,20 +856,23 @@
     n.segments.forEach(function (seg) {
       frag.appendChild(seg.type === 'ref' ? refLink(seg.value) : document.createTextNode(seg.value));
     });
-    return el('article', { class: 'note' }, [
+    // A pure-scripture note (no authored text) is just its verses: no "AI
+    // commentary" line and no Sources row — each verse cites its own ref.
+    var hasText = n.segments.length > 0;
+    return el('article', { class: 'note' + (hasText ? '' : ' note-scripture') }, [
       n.total > 1 ? el('div', { class: 'note-num', text: 'Note ' + n.number + ' of ' + n.total }) : null,
-      el('p', { class: 'note-commentary' }, [el('span', { class: 'who', text: 'AI commentary:' }), frag]),
+      hasText ? el('p', { class: 'note-commentary' }, [el('span', { class: 'who', text: 'AI commentary:' }), frag]) : null,
       // Scripture is set apart from the commentary so a reader can always
       // tell the source text from the AI's paraphrase of it.
       el('div', null, n.quotes.map(function (q) {
         return el('blockquote', { class: 'verse' }, [
-          el('p', { text: '“' + q.text + '”' }),
-          el('cite', null, ['— ', q.ref ? refLink(q.ref, q.ref + ' (KJV)') : 'unknown reference'])
+          el('p', { text: '\u201C' + q.text + '\u201D' }),
+          el('cite', null, ['\u2014 ', q.ref ? refLink(q.ref, q.ref + ' (KJV)') : 'unknown reference'])
         ]);
       })),
-      el('div', { class: 'note-refs' }, n.refs.length
+      hasText ? el('div', { class: 'note-refs' }, n.refs.length
         ? [el('span', { text: 'Sources:' })].concat(n.refs.map(function (r) { return refLink(r.ref); }))
-        : [el('span', { class: 'none', text: '⚠ No source reference recorded for this note' })])
+        : [el('span', { class: 'none', text: '\u26A0 No source reference recorded for this note' })]) : null
     ]);
   }
 

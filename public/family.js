@@ -584,7 +584,6 @@
       if (!Array.isArray(p.notes)) { problems.push(who + ' notes must be an array'); return; }
       p.notes.forEach(function (n, i) {
         var where = who + ' note #' + (i + 1);
-        if (!n || typeof n.text !== 'string' || !n.text.trim()) problems.push(where + ' has no text');
         if (!n || !Array.isArray(n.refs) || n.refs.length === 0) {
           problems.push(where + ' must cite at least one ref');
           return;
@@ -592,6 +591,12 @@
         n.refs.forEach(function (r) {
           if (!isValidRef(r)) problems.push(where + ' has unrecognised ref "' + r + '"');
         });
+        // A note is either authored commentary (text) or pure scripture
+        // (quotes with no text at all) — it must be at least one of the two.
+        var hasText = n && typeof n.text === 'string' && !!n.text.trim();
+        if (!hasText && !(n && Array.isArray(n.quotes) && n.quotes.length > 0)) {
+          problems.push(where + ' has no text and no quotes (a note is commentary or pure scripture)');
+        }
         if (n.quotes === undefined) return;
         if (!Array.isArray(n.quotes)) { problems.push(where + ' quotes must be an array'); return; }
         n.quotes.forEach(function (q) {
@@ -706,19 +711,26 @@
 
   /**
    * Turn a person's notes into plain view objects, one per note, each with
-   * its own linkified text, quotes and refs. Kept out of the DOM code so the
+   * its own linkified text (empty for pure-scripture notes), quotes and refs.
+   * Kept out of the DOM code so the
    * "every note stands alone with its own sources" rule is unit-testable.
    */
   function noteViews(person) {
     var raw = person && Array.isArray(person.notes) ? person.notes : [];
-    var notes = raw.filter(function (n) { return n && typeof n.text === 'string'; });
+    // A note needs authored text OR quotes: textless notes are pure scripture
+    // and render as bare verses, so they are real notes too.
+    var notes = raw.filter(function (n) {
+      if (!n) return false;
+      if (typeof n.text === 'string') return true;
+      return Array.isArray(n.quotes) && n.quotes.length > 0;
+    });
     return notes.map(function (n, i) {
       var refs = Array.isArray(n.refs) ? n.refs.filter(function (r) { return typeof r === 'string' && r.trim(); }) : [];
       var quotes = Array.isArray(n.quotes) ? n.quotes.filter(function (q) { return q && typeof q.text === 'string'; }) : [];
       return {
         number: i + 1,
         total: notes.length,
-        segments: splitRefs(n.text).map(function (seg) {
+        segments: splitRefs(n.text || '').map(function (seg) {
           return seg.type === 'ref' ? { type: 'ref', value: seg.value, url: bibleUrl(seg.value) } : seg;
         }),
         quotes: quotes.map(function (q) {
