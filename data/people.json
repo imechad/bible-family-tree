@@ -16,7 +16,9 @@
     "firstMention": "Genesis 2:19",
     "notes": [
       {
+        "text": "Genesis 1 creates male and female together (Genesis 1:27); Genesis 2 has Adam formed first and the woman built from his rib afterward.",
         "refs": [
+          "Genesis 1:27",
           "Genesis 2:7",
           "Genesis 2:22",
           "Genesis 2:23"
@@ -34,14 +36,6 @@
             "ref": "Genesis 2:23",
             "text": "And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man."
           }
-        ]
-      },
-      {
-        "text": "Genesis 1 creates male and female together (Genesis 1:27); Genesis 2 has Adam formed first and the woman built from his rib afterward (Genesis 2:7, Genesis 2:21-22).",
-        "refs": [
-          "Genesis 1:27",
-          "Genesis 2:7",
-          "Genesis 2:21-22"
         ]
       }
     ]
